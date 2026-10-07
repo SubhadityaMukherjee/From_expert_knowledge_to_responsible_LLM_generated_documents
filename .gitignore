@@ -218,3 +218,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS
+.DS_Store
+
+# Trained model artifacts
+models/
+
+# LLM experiment cache / generated eval outputs
+data/llm_eval_cache.json
+
+# Raw data export (expert content — keep out of the repo)
+/data/

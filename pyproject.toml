@@ -1,0 +1,20 @@
+[project]
+name = "ethical-llm-reports-etd-hub"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "accelerate>=1.15.0",
+    "azure-ai-ml>=1.35.1",
+    "azure-identity>=1.26.0",
+    "jupyter>=1.1.1",
+    "openai>=3.26.0",
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.6",
+    "peft>=0.21.2",
+    "python-dotenv>=1.2.4",
+    "rouge-score>=0.1.2",
+    "torch>=2.14.1",
+    "transformers>=5.19.0",
+]
