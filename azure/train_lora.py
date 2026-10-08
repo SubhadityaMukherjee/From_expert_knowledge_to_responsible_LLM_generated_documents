@@ -79,6 +79,7 @@ def main():
             eval_strategy="epoch",
             save_strategy="no",
             fp16=torch.cuda.is_available(),
+            gradient_checkpointing=True,
             report_to=[],
         ),
         train_dataset=ChatSFTDataset(args.train, tok, args.max_len),
