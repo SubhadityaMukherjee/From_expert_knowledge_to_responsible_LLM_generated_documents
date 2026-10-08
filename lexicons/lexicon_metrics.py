@@ -74,10 +74,11 @@ def load_nrc(path: Path = NRC_PATH) -> set[str]:
 
 
 def get_lexicons() -> dict[str, set[str]]:
+    """Unique words of length >= 3 (one/two-letter entries like 'a' are dropped)."""
     return {
-        "empathy": load_empathy(),
-        "creativity": load_creativity(),
-        "tone_sensitivity": load_nrc(),
+        "empathy": {w for w in load_empathy() if len(w) >= 3},
+        "creativity": {w for w in load_creativity() if len(w) >= 3},
+        "tone_sensitivity": {w for w in load_nrc() if len(w) >= 3},
     }
 
 
