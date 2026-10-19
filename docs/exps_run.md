@@ -17,11 +17,22 @@ tracker (single source of truth). Results: `data/results_base.csv`, `data/result
 | 7 | Temperature sweep | gpt-4o-mini x {zero_shot, with_expert_context} x {0, 0.5, 1.0} | done (ft v1 temp rows superseded by fine-tune v2) |
 | 8 | Judge switched to gpt-5.6-sol | all cached generations re-scored by gpt-5.6-sol | done |
 | 9 | Fine-tune v2 | gpt-4o-mini-2024-07-18, 1 epoch, all 411 train answers (votes ignored); re-run to get a deployable model after the old ft deployment was deleted | done: evaluated both conditions at temps 0/0.5/1 |
+| 10 | Task-context v2 (forum-post framing) | ETD-HUB context in every generation prompt; judge told answers are forum posts (criteria unchanged); PROMPT_VERSION/JUDGE_VERSION bumped so everything re-ran | done |
+| 11 | In-context QA pairs | with_qa_context / with_expert_and_qa_context: top-k retrieved train QA pairs in the prompt instead of fine-tuning (base model) | done |
+| 12 | Style-guide conditions | with_style_guide(_and_expert): explicit engage->link->ground->position construction guide in the prompt | done |
+| 13 | Qualitative review | side-by-side of generated answers vs expert references with judge sub-scores; analysis in docs/qualitative_analysis.md | done |
+| 14 | Fine-tune v3 (construction-first) | filtered/capped answers (50 train, 5 valid) + style-guide system prompt + generated rationale turn per record; multi-turn chat SFT, job ftjob-06e54e37c5f44882aaefee7395e96dec, suffix edthub3 | done: 120,878 trained tokens; deployed as ...-edt and evaluated on all conditions |
+| 15 | Plan-then-post protocol | two-turn eval mirroring v3 training: question -> model's construction plan -> 'Write your forum post.' -> score the post; run on base, ft v2, ft v3 | done: best base condition (7.83 overall / 6.75 legal); v3 5.08 (bimodal), v2 4.17 |
 
 Key findings:
 
-- Fine-tuning raises expert-wording overlap (ROUGE-L 0.085 -> 0.229 zero-shot temp 0) but judges score quality lower (7.5 -> 4.5/10): the expert/community style is mimicked, depth is lost (legal grounding 5.25 -> 1.5).
-- Likely cause: the 411 training answers are mostly short, informal forum posts, so the model imitates ETD-HUB commenter style rather than producing structured, legally-grounded advisory reports.
-- Expert context helps the base model but hurts the fine-tuned model (overall 2.75-4.0 with ctx vs 4.5-5.25 zero-shot): the eval prompt wording differs from the training prompt format, pushing the model off its trained distribution.
-- ROUGE is essentially temperature-insensitive; judge scores stay within a narrow band across temps 0-1.
-- Caveats: only 4 eval questions (noisy, cf. the ft t=0.5 empathy outlier), 1 epoch, and the judge may favour long structured answers.
+- Task-context v2 (forum-post framing in generation prompts + judge, criteria unchanged) leaves the base model at 7.3-7.8 overall: the judge still rewards substance over brevity, so the framing change is safe.
+- In-context QA pairs are the best condition for BOTH models: base with_qa_context 7.75 overall / 6.67 legal (vs 7.33/6.08 zero-shot), and the fine-tuned v2 model jumps from ~3.3 to 5.5 under with_expert_and_qa_context - retrieved exemplars rescue the style-collapsed model on individual questions (Q35: 3 -> 8 overall, specificity 9).
+- The explicit construction guide (engage->link->ground->position) lifts legal grounding of the base model to 6.9-7.0 (vs 5.4-6.1), confirming the scaffold fine-tune v3 trains on is the right target.
+- ft v2 under judge v2 remains verdict-only (legal 1.25-2.3 across conditions) and ROUGE anti-correlates with quality (rougeL 0.36 with overall 3 on Q35); it also fabricates citations when slot-filling a sources-share template (Q22).
+- Judge artifact: on threads whose expert references are acknowledgements (Q22), overall tracks the references' engagement level (a bare thank-you scores 8) while sub-scores stay informative - read sub-scores there; communication_style is saturated (8-9) for all models and does not discriminate.
+- v1 findings (superseded numbers, kept for history): fine-tuning raised expert-wording overlap (ROUGE-L 0.085 -> 0.229) but judges scored quality lower (7.5 -> 4.5/10) with depth lost (legal 5.25 -> 1.5); expert context helped the base but hurt the fine-tuned model due to train/eval prompt mismatch; ROUGE and judge scores are temperature-insensitive (0-1).
+- Fine-tune v3 fixes the verdict-only collapse: zero_shot 6.33 overall / 4.75 legal (v2: 3.83/1.75; base: 7.33/6.08) and ROUGE stops anti-correlating (0.10, base-like) - depth is preserved while the community answer process is learned.
+- v3 internalised the scaffold so literally that a single-turn prompt containing the construction guide makes it emit the plan instead of the post (with_style_guide 3.5 overall): single-turn evals of v3 must use zero_shot, not the guide prompt.
+- plan_then_post (two-turn protocol) is the best condition in the entire study for the BASE model (7.83 overall / 6.75 legal - the plan works as chain-of-thought), does nothing for v2 (4.17/1.75), and is bimodal for v3 (5.08): with 50 records/1 epoch the turn-1-plan/turn-2-post register switch is unreliable - on failed questions the 'post' paraphrases the plan. More epochs (2-3) or more scaffolded records are the identified fix; serving v3 single-turn zero_shot already lands within 1 point of the base model.
+- Caveats: 4 eval questions (noisy), 1 epoch, rationale turns generated by the base model itself (self-distillation bias risk).
