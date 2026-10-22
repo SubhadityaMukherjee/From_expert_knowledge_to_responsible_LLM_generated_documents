@@ -84,7 +84,7 @@ uv run jupyter lab notebooks/merge_etd_hub.ipynb
 
 ## Azure notes
 
-Everything that calls a model runs against **Azure**, not public APIs:
+Everything that calls a model runs against **Azure**, not public APIs. This is a limitation of the funding for this project: the models were only accessible through Azure (Azure OpenAI / Azure AI Foundry), so all results depend on the Azure resources described below:
 
 - **Chat completions (eval grid, judge, rationale generation)** — an **Azure OpenAI** resource. `.env` provides `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT`; every model in `MODELS` plus the judge model needs its own chat deployment on that resource. Undeployed models are probed at startup (`check_deployments`) and skipped with a warning rather than crashing the run.
 - **Closed-model fine-tuning** — **Azure AI Foundry** supervised fine-tuning (`client.fine_tuning.jobs`). Job ids are persisted to `data/ft_jobs.json` / `data/ft3_jobs.json`, so jobs are never re-submitted and files never re-uploaded on re-runs; polling survives restarts. After a job succeeds you must create a chat deployment for the fine-tuned model id before it can be evaluated.
@@ -101,3 +101,7 @@ Result tables are written to `data/results_*.csv` (with model/condition legend c
 If this code supports your research, please cite the paper:
 
 > ***From expert knowledge to responsible LLM-generated documents*** — full citation (authors, venue, year, DOI) to be added on publication.
+
+## Acknowledgment
+
+ALFIE has received funding by the European Union's Horizon Europe research and innovation programme under Grant Agreement Nº 101177912. The website reflects only the view of the author(s) and the Commission is not responsible for any use that may be made of the information it contains.
