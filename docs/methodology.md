@@ -33,14 +33,14 @@ same grid re-run on fine-tuned models (+ training-format conditions, + plan-then
 Everything is configured once in the study-configuration cell and reused everywhere, so baseline and
 fine-tuned results stay comparable:
 
-| Setting | Value |
-|---|---|
-| Base / evaluated model | `gpt-4o-mini` (only FT-capable OpenAI bases kept; Kimi/gpt-5 dropped for a clean comparison) |
-| LLM-as-judge | `gpt-5.6-sol` (reasoning model — always run at its default temperature) |
-| Fine-tune base | `gpt-4o-mini-2024-07-18` (from `AZURE_FT_MODEL` in `.env`), 1 epoch |
-| Generation temperatures | 0.0 / 0.5 / 1.0 |
-| Prompt version / judge version | `v2` / `v2` (bumping either invalidates the corresponding cache layer) |
-| In-context exemplars | `QA_CONTEXT_K = 3` pairs, answers of ≥ `QA_CONTEXT_MIN_WORDS = 15` words |
+| Setting                        | Value                                                                                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Base / evaluated model         | `gpt-4o-mini` (only FT-capable OpenAI bases kept; Kimi/gpt-5 dropped for a clean comparison) |
+| LLM-as-judge                   | `gpt-5.6-sol` (reasoning model — always run at its default temperature)                      |
+| Fine-tune base                 | `gpt-4o-mini-2024-07-18` (from `AZURE_FT_MODEL` in `.env`), 1 epoch                          |
+| Generation temperatures        | 0.0 / 0.5 / 1.0                                                                              |
+| Prompt version / judge version | `v2` / `v2` (bumping either invalidates the corresponding cache layer)                       |
+| In-context exemplars           | `QA_CONTEXT_K = 3` pairs, answers of ≥ `QA_CONTEXT_MIN_WORDS = 15` words                     |
 
 ## 1) Data preparation
 
@@ -75,11 +75,11 @@ answers to one question land in one split — no question leakage between traini
 partition assertion checks the three splits exactly reproduce the QA dataframe. Splits are written as
 JSONL:
 
-| split | answers | questions | file |
-|---|---|---|---|
-| train | 430 | 20 | `data/etd_qa_train.jsonl` |
-| valid | 41 | 2 | `data/etd_qa_valid.jsonl` |
-| test | 40 | 2 | `data/etd_qa_test.jsonl` |
+| split | answers | questions | file                      |
+| ----- | ------- | --------- | ------------------------- |
+| train | 430     | 20        | `data/etd_qa_train.jsonl` |
+| valid | 41      | 2         | `data/etd_qa_valid.jsonl` |
+| test  | 40      | 2         | `data/etd_qa_test.jsonl`  |
 
 ## 2) Azure connection
 
@@ -97,11 +97,11 @@ A local match-making scorer (`lexicons/lexicon_metrics.py`, no lexicon packages)
 vocabulary files from `data/lexicons/` and scores a text as the **percentage of its word tokens found
 in each vocabulary**:
 
-| metric | vocabulary (source) | parsing rule | vocab size |
-|---|---|---|---|
-| `empathy` | Empathy Lexicon, Whiteley (Kaggle) | column 1 of the `word,rating` CSV; punctuation-only tokens dropped | 9,005 |
-| `creativity` | Creative Writing Vocabulary (scribd) | the word immediately after each `N)` marker; definitions ignored | 149 |
-| `tone_sensitivity` | NRC Emotion Lexicon v0.92, Mohammad & Turney | column 1 of the tab-separated word-level file | 14,152 |
+| metric             | vocabulary (source)                          | parsing rule                                                       | vocab size |
+| ------------------ | -------------------------------------------- | ------------------------------------------------------------------ | ---------- |
+| `empathy`          | Empathy Lexicon, Whiteley (Kaggle)           | column 1 of the `word,rating` CSV; punctuation-only tokens dropped | 9,005      |
+| `creativity`       | Creative Writing Vocabulary (scribd)         | the word immediately after each `N)` marker; definitions ignored   | 149        |
+| `tone_sensitivity` | NRC Emotion Lexicon v0.92, Mohammad & Turney | column 1 of the tab-separated word-level file                      | 14,152     |
 
 Preprocessing: words are lowercased, diacritics folded (`naïve → naive`), entries shorter than 3
 letters dropped. Scoring: tokens of the text (regex `[a-z']+`, length > 1) are matched
@@ -114,10 +114,10 @@ compared against (cached in `data/lexicon_dataset_metrics.json`, keyed by a SHA-
 texts):
 
 | split | n_answers | empathy | creativity | tone_sensitivity |
-|---|---|---|---|---|
-| train | 430 | 69.65 | 0.07 | 39.29 |
-| valid | 41 | 77.50 | 0.00 | 22.48 |
-| test | 40 | 68.90 | 0.08 | 31.16 |
+| ----- | --------- | ------- | ---------- | ---------------- |
+| train | 430       | 69.65   | 0.07       | 39.29            |
+| valid | 41        | 77.50   | 0.00       | 22.48            |
+| test  | 40        | 68.90   | 0.08       | 31.16            |
 
 ## 4) Evaluation framework
 
@@ -134,16 +134,16 @@ member of EDT-HUB and that answers are substantive but conversational forum post
 reports — and differs in what extra material is attached. The user message always carries the full
 question body.
 
-| condition | what is added on top of the forum-post context |
-|---|---|
-| `zero_shot` | nothing |
-| `with_expert_context` | the expert-curated case study (theme description) |
-| `with_qa_context` | 3 retrieved train Q/A pairs as examples of how the community answers (in-context, no fine-tuning) |
-| `with_expert_and_qa_context` | case study + example Q/A pairs |
-| `with_style_guide` | the explicit answer-construction guide (engage → link → ground → position) |
-| `with_style_guide_and_expert` | construction guide + case study |
-| `legacy_trained_format` | (fine-tuned models only) the exact system prompt the v2 fine-tune saw in training — a prompt-match control |
-| `plan_then_post` | two-turn protocol mirroring v3 training: question → model drafts its construction plan → "Write your forum post." → only the post is scored |
+| condition                     | what is added on top of the forum-post context                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zero_shot`                   | nothing                                                                                                                                     |
+| `with_expert_context`         | the expert-curated case study (theme description)                                                                                           |
+| `with_qa_context`             | 3 retrieved train Q/A pairs as examples of how the community answers (in-context, no fine-tuning)                                           |
+| `with_expert_and_qa_context`  | case study + example Q/A pairs                                                                                                              |
+| `with_style_guide`            | the explicit answer-construction guide (engage → link → ground → position)                                                                  |
+| `with_style_guide_and_expert` | construction guide + case study                                                                                                             |
+| `legacy_trained_format`       | (fine-tuned models only) the exact system prompt the v2 fine-tune saw in training — a prompt-match control                                  |
+| `plan_then_post`              | two-turn protocol mirroring v3 training: question → model drafts its construction plan → "Write your forum post." → only the post is scored |
 
 The construction guide (`ANSWER_CONSTRUCTION_GUIDE`) spells out how experienced members build an
 answer: **engage** (address what the question actually asks, including premises) → **link** (connect
@@ -188,8 +188,8 @@ All generations and scores are cached in `data/llm_eval_cache.json` (336 entries
 writing), keyed by a SHA-256 of
 `model | condition | temperature | PROMPT_VERSION | question_id | question_body` — re-runs never
 re-bill unchanged work. Versioning is two-layered: bumping `PROMPT_VERSION` invalidates cached
-*generations* (prompt wording changed), while bumping `JUDGE_VERSION` keeps generations but forces a
-re-*score* (rubric changed). Lexicon and ROUGE scores are cached with each entry; the dataset-level
+_generations_ (prompt wording changed), while bumping `JUDGE_VERSION` keeps generations but forces a
+re-_score_ (rubric changed). Lexicon and ROUGE scores are cached with each entry; the dataset-level
 lexicon table has its own cache keyed by the split's text hash.
 
 ## 5) Fine-tuning
@@ -211,7 +211,7 @@ measurable. Results append to the baseline table and are saved to `data/results_
 ### 5.2 v3 — learn answer construction, not style
 
 v2 collapsed into one-line forum pastiche (trained on mostly short answers with a bare
-question → answer mapping), so v3 changes what the model is asked to *do* with each example:
+question → answer mapping), so v3 changes what the model is asked to _do_ with each example:
 
 1. **Filtered + capped data** (`select_ft3_answers`): drop platform test posts and answers under
    15 words; keep at most 3 answers per question ranked by vote score then length; deduplicate by
@@ -266,15 +266,15 @@ in the study for the base model (7.83 overall / 6.75 legal).
 
 ## Artifacts produced by the notebook
 
-| file | content |
-|---|---|
-| `data/etd_qa_{train,valid,test}.jsonl` | QA splits (grouped by question) |
-| `data/lexicon_dataset_metrics.json` | per-split expert-answer lexicon reference levels |
-| `data/llm_eval_cache.json` | all generations + ROUGE/judge/lexicon scores (versioned cache) |
-| `data/results_base.csv` | baseline grid (base model × conditions × temperatures) |
-| `data/results_ft.csv` | fine-tune v2 grid (+ `legacy_trained_format`) |
-| `data/results_ft3.csv` | fine-tune v3 grid (+ `legacy_trained_format`) |
-| `data/results_plan_then_post.csv` | two-turn protocol on base, v2, v3 |
-| `data/ft_{train,valid}.jsonl`, `data/ft_jobs.json` | v2 SFT datasets and job ids |
-| `data/ft3_{train,valid}.jsonl`, `data/ft3_jobs.json`, `data/ft3_rationales.json` | v3 SFT datasets, job ids, cached rationale turns |
-| `docs/exps_run.md` | rendered experiment log + findings (regenerated by the notebook) |
+| file                                                                             | content                                                          |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `data/etd_qa_{train,valid,test}.jsonl`                                           | QA splits (grouped by question)                                  |
+| `data/lexicon_dataset_metrics.json`                                              | per-split expert-answer lexicon reference levels                 |
+| `data/llm_eval_cache.json`                                                       | all generations + ROUGE/judge/lexicon scores (versioned cache)   |
+| `data/results_base.csv`                                                          | baseline grid (base model × conditions × temperatures)           |
+| `data/results_ft.csv`                                                            | fine-tune v2 grid (+ `legacy_trained_format`)                    |
+| `data/results_ft3.csv`                                                           | fine-tune v3 grid (+ `legacy_trained_format`)                    |
+| `data/results_plan_then_post.csv`                                                | two-turn protocol on base, v2, v3                                |
+| `data/ft_{train,valid}.jsonl`, `data/ft_jobs.json`                               | v2 SFT datasets and job ids                                      |
+| `data/ft3_{train,valid}.jsonl`, `data/ft3_jobs.json`, `data/ft3_rationales.json` | v3 SFT datasets, job ids, cached rationale turns                 |
+| `docs/exps_run.md`                                                               | rendered experiment log + findings (regenerated by the notebook) |
