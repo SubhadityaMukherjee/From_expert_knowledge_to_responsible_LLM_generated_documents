@@ -1,6 +1,6 @@
 # Ethical LLM Reports on ETD-HUB
 
-Code and evaluation pipeline for the paper: **can LLMs write AI-ethics answers that match what domain experts write on ETD-HUB**, an expert community platform where AI-ethics/law/social-science/industry specialists discuss real AI-deployment case studies?
+Code and evaluation pipeline for the paper ***From expert knowledge to responsible LLM-generated documents***: can LLMs write AI-ethics answers that match what domain experts write on ETD-HUB, an expert community platform where AI-ethics/law/social-science/industry specialists discuss real AI-deployment case studies?
 
 The study compares a base model against the same model fine-tuned on the platform's expert answers, across a grid of prompt conditions on held-out questions, scored with ROUGE (overlap with expert references), an LLM-as-judge rubric (ethical grounding, legal grounding, specificity, communication style, overall) and three deterministic lexicon metrics (empathy, creativity, tone sensitivity). `EXPERIMENTS.md` lists every experiment run in order with the key findings.
 
@@ -98,4 +98,6 @@ Result tables are written to `data/results_*.csv` (with model/condition legend c
 
 ## Citation
 
-If this code supports your research, please cite the accompanying paper (citation to be added on publication).
+If this code supports your research, please cite the paper:
+
+> ***From expert knowledge to responsible LLM-generated documents*** — full citation (authors, venue, year, DOI) to be added on publication.
