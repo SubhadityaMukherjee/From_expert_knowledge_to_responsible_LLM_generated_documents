@@ -1,21 +1,37 @@
 [project]
 name = "ethical-llm-reports-etd-hub"
 version = "0.1.0"
-description = "Add your description here"
+description = "LLM-generated AI-ethics answers on ETD-HUB expert forum QA: evaluation grid, LLM-as-judge, lexicon metrics and Azure fine-tuning"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "accelerate>=1.15.0",
-    "azure-ai-ml>=1.35.1",
-    "azure-identity>=1.26.0",
-    "jupyter>=1.1.1",
-    "nrclex>=4.1.0",
     "openai>=3.26.0",
     "openpyxl>=3.1.5",
     "pandas>=3.0.6",
-    "peft>=0.21.2",
     "python-dotenv>=1.2.4",
     "rouge-score>=0.1.2",
+]
+
+[project.optional-dependencies]
+# Only needed for the open-weight LoRA baseline (etd-hub train-lora)
+lora = [
+    "accelerate>=1.15.0",
+    "azure-ai-ml>=1.35.1",
+    "azure-identity>=1.26.0",
+    "peft>=0.21.2",
     "torch>=2.14.1",
     "transformers>=5.19.0",
 ]
+
+[dependency-groups]
+dev = ["jupyter>=1.1.1"]
+
+[project.scripts]
+etd-hub = "etd_hub.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/etd_hub"]

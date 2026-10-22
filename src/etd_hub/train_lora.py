@@ -1,10 +1,13 @@
 """LoRA fine-tuning of an open-weight instruct model on EDT-HUB QA pairs.
 
-Runs on Azure ML managed compute (see notebook) or locally:
-    python train_lora.py --train ft_train.jsonl --valid ft_valid.jsonl \
-        --base-model Qwen/Qwen2.5-0.5B-Instruct --epochs 1 --output models/edthub-ft
+Complements the Azure AI Foundry closed-model fine-tunes (finetune /
+finetune_v3): this script trains an open-weight base locally or on Azure ML
+managed compute and writes a merged, standalone model (safetensors + tokenizer)
+to --output. Requires the `lora` extra: `uv sync --extra lora`.
 
-Writes a merged, standalone model (safetensors + tokenizer) to --output.
+Run:
+    uv run etd-hub train-lora --train data/ft_train.jsonl --valid data/ft_valid.jsonl \
+        --base-model Qwen/Qwen2.5-0.5B-Instruct --epochs 1 --output models/edthub-ft
 """
 
 import argparse
@@ -45,8 +48,8 @@ def collate(batch, pad_id):
     }
 
 
-def main():
-    ap = argparse.ArgumentParser()
+def main(argv: list[str] = None):
+    ap = argparse.ArgumentParser(description="LoRA SFT of an open-weight instruct model on chat-format JSONL records.")
     ap.add_argument("--train", required=True)
     ap.add_argument("--valid", required=True)
     ap.add_argument("--base-model", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -54,7 +57,7 @@ def main():
     ap.add_argument("--max-len", type=int, default=1024)
     ap.add_argument("--learning-rate", type=float, default=2e-4)
     ap.add_argument("--output", required=True)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     tok = AutoTokenizer.from_pretrained(args.base_model)
     model = AutoModelForCausalLM.from_pretrained(args.base_model, dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float32)
