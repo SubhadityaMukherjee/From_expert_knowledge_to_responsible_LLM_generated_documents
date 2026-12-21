@@ -15,6 +15,8 @@ The study compares a base model against the same model fine-tuned on the platfor
 │   ├── prompts.py          # forum-post context, style guide, judge rubric, condition builder
 │   ├── evaluate.py         # the eval grid: generation + ROUGE + LLM judge, disk-cached
 │   ├── stats.py            # Wilcoxon vs baseline (Holm-Bonferroni) + bootstrap CIs from the eval cache
+│   ├── tables.py           # renders the paper's LaTeX result tables from the eval cache
+│   ├── calibrate.py        # judge calibration: blinded expert scoring sheets + agreement table
 │   ├── finetune.py         # fine-tune v2: direct SFT on expert answers (style-mimicry baseline)
 │   ├── finetune_v3.py      # fine-tune v3: filtered answers + rationale turns (construction-first)
 │   ├── review.py           # qualitative side-by-side review from the eval cache
@@ -78,7 +80,11 @@ uv run etd-hub stats                             # writes data/stats_means.csv +
 # 7) render the paper's LaTeX result tables from the eval cache
 uv run etd-hub tables                            # writes docs/tables/*.tex
 
-# 8) qualitative review of cached generations vs expert references
+# 8) judge calibration: draw the blinded sample, experts score, then measure agreement
+uv run etd-hub calibrate --sample                # data/calibration/{sample_expert1,2}.csv + codebook.md (+ hidden sample_key.json)
+uv run etd-hub calibrate --import                # after both experts return filled sheets -> docs/tables/judge_calibration.tex
+
+# 9) qualitative review of cached generations vs expert references
 uv run etd-hub review --question-id 35
 
 # open-weight LoRA baseline (needs `uv sync --extra lora`)

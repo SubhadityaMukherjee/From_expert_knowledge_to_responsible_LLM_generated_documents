@@ -17,6 +17,7 @@ def main() -> None:
     sub.add_parser("review", help="Qualitative side-by-side review from the eval cache")
     sub.add_parser("stats", help="Wilcoxon vs baseline (Holm-Bonferroni) + bootstrap CIs from the eval cache")
     sub.add_parser("tables", help="Render the paper's LaTeX result tables from the eval cache")
+    sub.add_parser("calibrate", help="Judge calibration: blinded expert sheets (--sample) then agreement tables (--import)")
     sub.add_parser("experiment-log", help="Regenerate EXPERIMENTS.md from the study trackers")
     sub.add_parser("train-lora", help="LoRA fine-tune of an open-weight model (requires the 'lora' extra)", add_help=False)
     # each stage module owns its flags; the dispatcher only picks the command
@@ -28,7 +29,7 @@ def main() -> None:
         train_lora.main(rest)
         return
 
-    from . import data, evaluate, experiment_log, finetune, finetune_v3, lexicon_metrics, review, stats, tables
+    from . import calibrate, data, evaluate, experiment_log, finetune, finetune_v3, lexicon_metrics, review, stats, tables
 
     {"prepare-data": data,
      "lexicons": lexicon_metrics,
@@ -38,4 +39,5 @@ def main() -> None:
      "review": review,
      "stats": stats,
      "tables": tables,
+     "calibrate": calibrate,
      "experiment-log": experiment_log}[args.command].main(rest)
