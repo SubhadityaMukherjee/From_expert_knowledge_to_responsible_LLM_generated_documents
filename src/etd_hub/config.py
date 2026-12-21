@@ -47,28 +47,24 @@ FT3_MIN_WORDS = 15         # answers shorter than this are style noise (acks, on
 FT3_MAX_PER_QUESTION = 3   # cap per question so dominant threads don't swamp the rest
 
 # model id -> chat deployment name overrides. Azure auto-created deployments
-# may truncate long fine-tuned ids (this one deploys as '...-edt', not '...-edthub')
+# may truncate long fine-tuned ids ('-edthub'/'-edthub3' deploy as '...-edt')
 DEPLOYMENT_ALIASES = {
-    # v1 fine-tune (deployment deleted)
-    "gpt-4o-mini-2024-07-18.ft-92c0dc965b5740e4896aea5b1a1c9b86-edthub":
-    "gpt-4o-mini-2024-07-18.ft-92c0dc965b5740e4896aea5b1a1c9b86-edt",
-    # v2 fine-tune (assumes Azure truncates '-edthub' -> '-edt' again; adjust if the portal shows otherwise)
-    "gpt-4o-mini-2024-07-18.ft-8664f20617114f02961698809a325a89-edthub":
-    "gpt-4o-mini-2024-07-18.ft-8664f20617114f02961698809a325a89-edt",
-    # v3 fine-tune (ftjob-06e54e37c5f44882aaefee7395e96dec, succeeded, 120,878 trained tokens):
-    # deploy it in Azure AI Foundry under the '-edt' name below (<=64 chars), then evaluate it
-    "gpt-4o-mini-2024-07-18.ft-06e54e37c5f44882aaefee7395e96dec-edthub3":
-    "gpt-4o-mini-2024-07-18.ft-06e54e37c5f44882aaefee7395e96dec-edt",
+    # v2 fine-tune on the answer-level split (ftjob-1b9abce0dff64a2f8dee19cde70d93fa, succeeded)
+    "gpt-4o-mini-2024-07-18.ft-1b9abce0dff64a2f8dee19cde70d93fa-edthub":
+    "gpt-4o-mini-2024-07-18.ft-1b9abce0dff64a2f8dee19cde70d93fa-edt",
+    # v3 fine-tune on the answer-level split (ftjob-5438e2fc51984483bdb8bbf7db153da6, succeeded)
+    "gpt-4o-mini-2024-07-18.ft-5438e2fc51984483bdb8bbf7db153da6-edthub3":
+    "gpt-4o-mini-2024-07-18.ft-5438e2fc51984483bdb8bbf7db153da6-edt",
 }
 
 # One-sentence legends attached to every saved results table so the model /
 # condition ids stay readable outside the notebook.
 MODEL_DESCRIPTIONS = {
     "gpt-4o-mini": "Base model, no fine-tuning.",
-    "gpt-4o-mini-2024-07-18.ft-8664f20617114f02961698809a325a89-edthub":
-    "Fine-tune v2: direct SFT on all 411 raw train answers (style-mimicry baseline).",
-    "gpt-4o-mini-2024-07-18.ft-06e54e37c5f44882aaefee7395e96dec-edthub3":
-    "Fine-tune v3: 50 filtered answers + style-guide system prompt + generated rationale (construction) turns.",
+    "gpt-4o-mini-2024-07-18.ft-1b9abce0dff64a2f8dee19cde70d93fa-edthub":
+    "Fine-tune v2 (answer-level split): direct SFT on all 397 raw train answers (style-mimicry baseline).",
+    "gpt-4o-mini-2024-07-18.ft-5438e2fc51984483bdb8bbf7db153da6-edthub3":
+    "Fine-tune v3 (answer-level split): 54 filtered answers + style-guide system prompt + generated rationale turns.",
 }
 
 CONDITION_DESCRIPTIONS = {

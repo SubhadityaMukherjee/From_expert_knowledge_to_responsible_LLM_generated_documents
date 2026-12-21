@@ -23,12 +23,13 @@ import argparse
 import hashlib
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
-from openai import NotFoundError, OpenAI
+from openai import NotFoundError, OpenAI, RateLimitError
 from rouge_score import rouge_scorer
 
 from .azure_client import check_deployments, connect_client, deployment_id
@@ -113,7 +114,8 @@ def judge(ctx: EvalContext, task: dict, answer: str) -> dict:
         f"# Expert reference answers\n{refs}\n\n"
         f"# Candidate answer to evaluate\n{answer}"
     )
-    resp = ctx.client.chat.completions.create(
+    resp = _chat_with_retry(
+        ctx.client,
         model=deployment_id(ctx.judge_model),  # reasoning judge: default temperature only
         messages=[{"role": "system", "content": JUDGE_RUBRIC}, {"role": "user", "content": user}],
     )
@@ -128,6 +130,25 @@ def _cache_key(model: str, condition: str, temperature: float, task: dict) -> st
     ).hexdigest()
 
 
+def _chat_with_retry(client: OpenAI, max_attempts: int = 8, **kwargs):
+    """chat.completions.create with exponential backoff on rate limits.
+
+    Freshly created deployments (e.g. new fine-tunes) often carry a low default
+    tokens-per-minute quota; instead of crashing the grid we wait out the 429s,
+    honouring the server's retry-after header when present.
+    """
+    delay = 2.0
+    for attempt in range(max_attempts):
+        try:
+            return client.chat.completions.create(**kwargs)
+        except RateLimitError as e:
+            if attempt == max_attempts - 1:
+                raise
+            retry_after = getattr(getattr(e, "response", None), "headers", {}).get("retry-after")
+            time.sleep(float(retry_after) if retry_after else delay)
+            delay = min(delay * 2, 60.0)
+
+
 def _run_one(ctx: EvalContext, job: tuple) -> dict:
     """Generate (or reuse cache), then score with ROUGE + LLM judge."""
     model, condition, temperature, task = job
@@ -139,14 +160,15 @@ def _run_one(ctx: EvalContext, job: tuple) -> dict:
             if condition == PLAN_THEN_POST:
                 # mirror v3's training protocol: model drafts its construction
                 # plan first, then writes the forum post in a second turn
-                plan = ctx.client.chat.completions.create(
-                    model=deployment_id(model), temperature=temperature, messages=messages,
+                plan = _chat_with_retry(
+                    ctx.client, model=deployment_id(model), temperature=temperature, messages=messages,
                 ).choices[0].message.content
                 messages = messages + [
                     {"role": "assistant", "content": plan},
                     {"role": "user", "content": "Write your forum post."},
                 ]
-            resp = ctx.client.chat.completions.create(
+            resp = _chat_with_retry(
+                ctx.client,
                 model=deployment_id(model),
                 temperature=temperature,
                 messages=messages,
@@ -184,7 +206,7 @@ def run_grid(ctx: EvalContext, models: list[str], conditions: list[str] = None, 
     entries = []
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futures = {ex.submit(_run_one, ctx, j): j for j in jobs}
-        for fut in as_completed(futures):
+        for i, fut in enumerate(as_completed(futures), 1):
             m, c, t, task = futures[fut]
             entry = fut.result()
             entries.append(entry)
@@ -192,6 +214,8 @@ def run_grid(ctx: EvalContext, models: list[str], conditions: list[str] = None, 
                 print(f"SKIPPED {m} / {c} / t={t} / q{task['question_id']}: {entry['error']} — deploy this model on the Azure resource first", flush=True)
             else:
                 print(f"done {m} / {c} / t={t} / q{task['question_id']} | judge overall: {entry.get('scores', {}).get('overall', '?')}", flush=True)
+            if i % 25 == 0:  # crash-safe: rate-limit outages must not lose finished work
+                ctx.save_cache()
     ctx.save_cache()
     failed = {e["model"] for e in entries if "error" in e}
     if failed:

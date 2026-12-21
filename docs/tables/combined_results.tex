@@ -14,15 +14,34 @@
 \multicolumn{8}{l}{\textbf{Single-turn}} \\
 \midrule
 Base (no fine-tuning) & \texttt{zero\_shot} & 6.81 & 7.25 & 5.06 & 6.27 & 8.29 & 0.081 \\
+Base (no fine-tuning) & \texttt{legacy\_trained\_format} & 7.02 & 7.29 & 5.03 & 6.65 & 8.03 & 0.071 \\
 Base (no fine-tuning) & \texttt{with\_expert\_context} & 7.08 & 7.52 & 5.08 & 7.06 & 8.33 & 0.077 \\
 Base (no fine-tuning) & \texttt{with\_qa\_context} & 7.11 & 7.44 & 5.38 & 6.98 & \textbf{8.51} & \textbf{0.085} \\
 Base (no fine-tuning) & \texttt{with\_expert\_and\_qa\_context} & \textbf{7.17} & \textbf{7.54} & 5.21 & \textbf{7.16} & 8.48 & 0.083 \\
 Base (no fine-tuning) & \texttt{with\_style\_guide} & 6.97 & 7.32 & 5.79 & 6.27 & 8.37 & 0.084 \\
 Base (no fine-tuning) & \texttt{with\_style\_guide\_and\_expert} & 7.14 & 7.49 & \textbf{6.03} & 7.03 & 8.38 & 0.079 \\
 \midrule
+v2 (direct SFT) & \texttt{zero\_shot} & 2.63 & 2.63 & 1.71 & 2.43 & 4.57 & \textbf{0.190} \\
+v2 (direct SFT) & \texttt{legacy\_trained\_format} & 2.46 & 2.30 & 1.76 & 2.14 & 4.13 & 0.155 \\
+v2 (direct SFT) & \texttt{with\_expert\_context} & 2.44 & 2.44 & 1.68 & 2.38 & 3.97 & 0.164 \\
+v2 (direct SFT) & \texttt{with\_qa\_context} & \textbf{3.43} & \textbf{3.38} & \textbf{2.46} & \textbf{3.35} & \textbf{5.56} & 0.181 \\
+v2 (direct SFT) & \texttt{with\_expert\_and\_qa\_context} & 2.97 & 3.30 & 2.10 & 2.89 & 4.73 & 0.157 \\
+v2 (direct SFT) & \texttt{with\_style\_guide} & 2.54 & 2.60 & 1.76 & 2.48 & 4.44 & 0.164 \\
+v2 (direct SFT) & \texttt{with\_style\_guide\_and\_expert} & 2.62 & 2.67 & 1.67 & 2.32 & 4.59 & 0.184 \\
+\midrule
+v3 (construction-first SFT) & \texttt{zero\_shot} & 6.05 & 6.30 & 4.52 & 5.30 & 7.81 & 0.096 \\
+v3 (construction-first SFT) & \texttt{legacy\_trained\_format} & \textbf{6.65} & \textbf{7.03} & \textbf{5.03} & \textbf{6.24} & \textbf{7.97} & 0.082 \\
+v3 (construction-first SFT) & \texttt{with\_expert\_context} & 6.16 & 6.62 & 4.49 & 5.76 & 7.54 & 0.098 \\
+v3 (construction-first SFT) & \texttt{with\_qa\_context} & 5.56 & 5.83 & 4.41 & 5.21 & 7.30 & 0.107 \\
+v3 (construction-first SFT) & \texttt{with\_expert\_and\_qa\_context} & 5.65 & 5.94 & 4.30 & 5.60 & 7.10 & \textbf{0.116} \\
+v3 (construction-first SFT) & \texttt{with\_style\_guide} & 3.14 & 4.03 & 3.02 & 2.65 & 4.79 & 0.094 \\
+v3 (construction-first SFT) & \texttt{with\_style\_guide\_and\_expert} & 3.33 & 4.44 & 3.29 & 3.24 & 4.78 & 0.092 \\
+\midrule
 \multicolumn{8}{l}{\textbf{Plan-then-post (two turns; only the post is scored)}} \\
 \midrule
-Base (no fine-tuning) & \textit{Plan-then-post} & \textbf{6.92} & \textbf{7.49} & \textbf{5.87} & \textbf{7.00} & \textbf{8.24} & \textbf{0.078} \\
+Base (no fine-tuning) & \textit{Plan-then-post} & \textbf{6.92} & \textbf{7.49} & \textbf{5.87} & \textbf{7.00} & \textbf{8.24} & 0.078 \\
+v2 (direct SFT) & \textit{Plan-then-post} & 2.24 & 2.30 & 1.40 & 2.03 & 4.21 & \textbf{0.172} \\
+v3 (construction-first SFT) & \textit{Plan-then-post} & 3.51 & 4.30 & 2.67 & 3.52 & 5.14 & 0.109 \\
 \bottomrule
 \end{tabular}
 \end{table*}

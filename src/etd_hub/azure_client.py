@@ -74,7 +74,7 @@ def check_deployments(client: OpenAI, models: list[str]) -> dict[str, bool]:
         Mapping model -> deployed. Undeployed models are skipped by `run_grid`
         with a warning until a deployment is created in Azure AI Foundry.
     """
-    deployment_ok = {m: probe_deployment(client, m) for m in models}
+    deployment_ok = {m: probe_deployment(client, deployment_id(m)) for m in models}
     missing = [m for m, ok in deployment_ok.items() if not ok]
     if missing:
         print(f"no chat deployment on this endpoint for {missing} —")
