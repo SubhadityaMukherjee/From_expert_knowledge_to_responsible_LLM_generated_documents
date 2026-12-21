@@ -100,25 +100,33 @@ def main() -> None:
                 clip(e_b["answer"], 1100), "",
                 f"*{note}*", ""]
 
-    def tex_score_line(e) -> str:
+    def tex_score_row(label, cond, e) -> str:
         s, r = e.get("scores", {}), e.get("rouge", {})
-        return (rf"overall \textbf{{{s.get('overall', '?')}}} | ethical {s.get('ethical_grounding', '?')} | "
-                rf"legal {s.get('legal_grounding', '?')} | specificity {s.get('specificity', '?')} | "
-                rf"comm.\ style {s.get('communication_style', '?')} | ROUGE-L {r.get('rougeL', '?')}")
+        vals = [s.get("overall", "?"), s.get("ethical_grounding", "?"), s.get("legal_grounding", "?"),
+                s.get("specificity", "?"), s.get("communication_style", "?"), r.get("rougeL", "?")]
+        return rf"{tex(label)} / \texttt{{{tex(cond)}}} & " + " & ".join(str(v) for v in vals) + r" \\"
 
     def tex_block(qid, pair, number, title, note):
         (label_a, cond_a, e_a), (label_b, cond_b, e_b) = pair
         row = qmeta[qid]
+        title = title.split(". ", 1)[-1]  # drop the "N. " prefix: the subsection carries the number
         one_line = lambda t: tex(clip(t, 400).replace("\n", " "))
         lines = [rf"\subsection*{{Example {number}: {tex(title)}}}", "",
-                 rf"\noindent\textbf{{Q{qid:g} --- {tex(row['question_title'])}}}", "",
+                 r"\begin{promptbox}",
+                 rf"\textbf{{Q{qid:g} --- {tex(row['question_title'])}}}", "",
                  tex(clip(row["question_body"], 350).replace("\n", " ")), "",
                  rf"\textit{{Expert reference (excerpt):}} {one_line(refs.get(qid, ['—'])[0])}", "",
-                 rf"\noindent\textbf{{{tex(label_a)} / \texttt{{{tex(cond_a)}}}}} --- {tex_score_line(e_a)}", "",
+                 r"\begin{tabular}{@{}lrrrrrr@{}}", r"\hline",
+                 r" & Overall & Ethical & Legal & Spec. & Comm. & ROUGE-L \\", r"\hline",
+                 tex_score_row(label_a, cond_a, e_a),
+                 tex_score_row(label_b, cond_b, e_b),
+                 r"\hline", r"\end{tabular}", "",
+                 rf"\textbf{{{tex(label_a)} / \texttt{{{tex(cond_a)}}}:}}", "",
                  tex(clip(e_a["answer"], 1100)), "",
-                 rf"\noindent\textbf{{{tex(label_b)} / \texttt{{{tex(cond_b)}}}}} --- {tex_score_line(e_b)}", "",
+                 rf"\textbf{{{tex(label_b)} / \texttt{{{tex(cond_b)}}}:}}", "",
                  tex(clip(e_b["answer"], 1100)), "",
-                 rf"\textit{{{tex(note)}}}", ""]
+                 rf"\textit{{{tex(note)}}}",
+                 r"\end{promptbox}", ""]
         return [l if l.strip() else "" for l in lines]
 
     sections, tex_sections, summary, used = [], [], [], set()
