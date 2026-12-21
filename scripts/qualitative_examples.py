@@ -120,8 +120,9 @@ def main() -> None:
                  lambda e: e["scores"]["legal_grounding"],
                  "4. Base plan-then-post vs zero-shot: the plan works as chain-of-thought",
                  "Drafting the construction plan first pulls in the regulation the zero-shot answer "
-                 "misses — the single significant judge improvement of the protocol (legal +0.90 on "
-                 "average, Holm-corrected p = 0.036).")
+                 "misses (legal +0.90 and specificity +0.90 on average, raw p <= 0.009) — the gains "
+                 "are consistent across questions but do not survive Holm correction across the "
+                 "11-metric family (legal p_holm = 0.052).")
     add_contrast("base qa comm gain", ("base", "with_qa_context"), ("base", "zero_shot"), "Base", "Base",
                  lambda e: e["scores"]["communication_style"],
                  "5. Base with_qa_context vs zero-shot: exemplars shape the register",

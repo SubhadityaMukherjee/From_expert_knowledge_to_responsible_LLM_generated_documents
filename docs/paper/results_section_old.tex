@@ -1,0 +1,48 @@
+% Results-section draft BEFORE the answer-level re-split re-run (archived verbatim).
+% Superseded by results_section_new.tex; see results_section.diff for the changes.
+\subsection*{Base Model: Single-Turn Results}
+
+\textcolor{red}{ The base model (without fine tuning) generally performs well, returning a score of 7.33. Its default essay structure (numbered considerations plus a conclusion) maps naturally onto the rubric, so ethical grounding (7.83) and communication style (8.58) start quite high. However, the legal grounding (6.08 zero shot) shows that if the question itself does not provide any legal anchor,the model is the weakest dimension.}
+
+\textcolor{red}{Incorporating question--answer (QA) examples yields the highest mean (7.75 vs 7.33) for the base model}, improving performance from 7.33 overall and 6.08 on the legal subset under a zero-shot setting to 7.75 overall and \textcolor{red}{ 6.67 on the legal-grounding dimension}. Qualitative inspection indicates that these improvements align with the intended effect. For instance, when addressing a query related to fairness, the model explicitly references the EU AI Act, thereby substantially strengthening the legal grounding of its response.
+
+In contrast, the independent expert case study does not improve performance and is associated with a less significant results in legal foundation (5.42 compared to 6.08 in the zero-shot condition). This pattern suggests that the model primarily rephrases the content of the case study rather than leveraging it to support additional reasoning. Consistent with this interpretation, the combined condition involving the case study and examples (7.58 overall, 5.83 legal) does not outperform the exemplar-only condition. Thus, the case study appears to provide no incremental benefit beyond high-quality examples and may again negatively affect the legal grounding metric.
+
+The explicit construction guide increases the legal grounding metric to 6.92 (6.67 in the case-study condition) relative to the zero-shot baseline of 6.08, corresponding to an improvement of approximately 0.8--0.9 attributable \textcolor{red}{mainly} to prompt wording. This constitutes the highest legal grounding score observed among all single-turn base conditions. These results provide direct evidence that the engage, link, ground and position scaffold effectively elicits the intended behaviour.
+
+\subsection*{Base Model: Plan-Then-Post}
+
+\textcolor{red}{Drafting a construction plan before writing costs one extra turn and then yields the best conditions in the entire study for the base model with 7.83 as  overall score.   Its legal-grounding score (6.75) is close to, but below, that of the construction guide alone (6.92) }
+
+\subsection*{Fine-Tuning Results}
+
+Naively finetuning all the 411 answers degraded the overall quality of the answers, from 7.33 to 3.83. However, this might be a fault of the training data rather than the model itself. Since the median training answer is 26 words, the model might have learned to imitate this length rather than how to answer more effectively.
+
+The standard deviation of overall across temperatures is $\leq$ 0.38
+for every base condition but reaches 1.67 for v2 zero-shot (and 1.89 for v3) \texttt{with\_qa\_context}, i.e. the collapsed model does not just score lower, it is less reliable at fixed settings.
+
+The same v2 model that collapses zero-shot reaches 5.50 overall under \texttt{with\_expert\_and\_qa\_context} (+1.7 over its zero-shot) where the
+retrieved exemplars steer even the style-collapsed model back to construction. \textcolor{red}{In-context examples with  QA  gave the single turn
+condition for both the base model (7.75) and, combined with the case study, for v2 (5.50). No fine-tuned configuration reached the base model.}
+
+\subsection*{Lexicon Metrics}
+
+Generations track the expert empathy band (67--81 vs the expert 69--78 across
+splits), with v2 overshooting (80.6 zero-shot). This is consistent with learned
+affective phrasing rather than reasoned engagement. v3 restores both lexicon profiles to the base/expert
+band (69.5 empathy, 40.7 tone), converging with the judge-based picture of
+repair. Creativity is near zero for every experiment including the experts' own
+answers (0.00--0.16 vs 0.00--0.08) and does not discriminate.
+
+
+
+\section*{Conclusion}
+This study investigated whether expert-curated material from ETD-HUB improves LLM-generated answers to AI ethics questions through in-context learning and supervised fine-tuning.
+
+Regarding RQ1 (Knowledge access), QA examples provided the strongest improvement for the base model, increasing the overall score from 7.33 to 7.75 and legal grounding from 6.08 to 6.67. An explicit construction guide further improved legal grounding to 6.92, whereas providing expert case studies offered no clear additional benefit. These results suggest that how expert knowledge is presented matters as much as its availability.
+
+Regarding RQ2 (Knowledge internalization), supervised fine-tuning did not consistently improve answer quality. The direct fine-tuning model (v2) didn't perform substantially better than the base model, while the construction-first variant (v3) partially recovered its performance. Notably, the base model's plan-then-post approach achieved the highest overall score of 7.83.
+
+Regarding RQ3 (Imitation), the short answers and elevated empathy-lexicon scores observed in v2 suggest that fine-tuning may encourage surface-level imitation without reliably improving substantive reasoning. However, these findings are suggestive rather than conclusive. Providing QA examples alongside expert context partially mitigated the degradation, indicating that contextual guidance can compensate for some limitations of fine-tuning.
+
+Overall, the findings suggest that the system's effectiveness can be increased by providing carefully selected in-context examples, explicit response-construction guidance.
