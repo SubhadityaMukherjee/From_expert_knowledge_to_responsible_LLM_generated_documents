@@ -24,6 +24,8 @@ The study compares a base model against the same model fine-tuned on the platfor
 │   └── train_lora.py       # LoRA SFT of an open-weight model (local or Azure ML)
 ├── notebooks/
 │   └── merge_etd_hub.ipynb # archived record of the full study as it was run
+├── scripts/
+│   └── finish_calibration.sh # waits for the filled expert sheets, imports + commits the calibration table
 ├── docs/figures/           # study-architecture figure (TikZ source, PDF, preview)
 ├── docs/tables/            # rendered LaTeX result tables (etd-hub tables)
 ├── data/                   # gitignored: raw export, splits, caches, result tables
