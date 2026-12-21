@@ -23,6 +23,7 @@ The study compares a base model against the same model fine-tuned on the platfor
 ├── notebooks/
 │   └── merge_etd_hub.ipynb # archived record of the full study as it was run
 ├── docs/figures/           # study-architecture figure (TikZ source, PDF, preview)
+├── docs/tables/            # rendered LaTeX result tables (etd-hub tables)
 ├── data/                   # gitignored: raw export, splits, caches, result tables
 ├── EXPERIMENTS.md          # what was run, in order, and the key findings
 └── .env.example            # template for the Azure credentials
@@ -74,7 +75,10 @@ uv run etd-hub evaluate --add-known-ft-models --plan-then-post --csv results_pla
 #    across conditions) and means with 95% bootstrap CIs over questions
 uv run etd-hub stats                             # writes data/stats_means.csv + stats_wilcoxon.csv
 
-# 7) qualitative review of cached generations vs expert references
+# 7) render the paper's LaTeX result tables from the eval cache
+uv run etd-hub tables                            # writes docs/tables/*.tex
+
+# 8) qualitative review of cached generations vs expert references
 uv run etd-hub review --question-id 35
 
 # open-weight LoRA baseline (needs `uv sync --extra lora`)

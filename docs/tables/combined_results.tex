@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Judge rubric (1--10 per dimension) and ROUGE-L F1 against the expert references, averaged over questions and the three temperatures (0/0.5/1), on the evaluation questions of the answer-level split (references: up to five held-out expert answers per question). \textbf{Bold} marks the best value per column within each model block (single-turn conditions) and within the plan-then-post section.}
+\label{tab:combined-results}
+\begin{tabular}{@{}p{2.7cm}p{3.8cm}rrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Condition} & \textbf{Overall} &
+\textbf{Ethical} & \textbf{Legal} &
+\textbf{Specificity} & \textbf{Comm. style} & \textbf{ROUGE-L} \\
+\midrule
+\multicolumn{8}{l}{\textbf{Single-turn}} \\
+\midrule
+Base (no fine-tuning) & \texttt{zero\_shot} & 6.81 & 7.25 & 5.06 & 6.27 & 8.29 & 0.081 \\
+Base (no fine-tuning) & \texttt{with\_expert\_context} & 7.08 & 7.52 & 5.08 & 7.06 & 8.33 & 0.077 \\
+Base (no fine-tuning) & \texttt{with\_qa\_context} & 7.11 & 7.44 & 5.38 & 6.98 & \textbf{8.51} & \textbf{0.085} \\
+Base (no fine-tuning) & \texttt{with\_expert\_and\_qa\_context} & \textbf{7.17} & \textbf{7.54} & 5.21 & \textbf{7.16} & 8.48 & 0.083 \\
+Base (no fine-tuning) & \texttt{with\_style\_guide} & 6.97 & 7.32 & 5.79 & 6.27 & 8.37 & 0.084 \\
+Base (no fine-tuning) & \texttt{with\_style\_guide\_and\_expert} & 7.14 & 7.49 & \textbf{6.03} & 7.03 & 8.38 & 0.079 \\
+\midrule
+\multicolumn{8}{l}{\textbf{Plan-then-post (two turns; only the post is scored)}} \\
+\midrule
+Base (no fine-tuning) & \textit{Plan-then-post} & \textbf{6.92} & \textbf{7.49} & \textbf{5.87} & \textbf{7.00} & \textbf{8.24} & \textbf{0.078} \\
+\bottomrule
+\end{tabular}
+\end{table*}

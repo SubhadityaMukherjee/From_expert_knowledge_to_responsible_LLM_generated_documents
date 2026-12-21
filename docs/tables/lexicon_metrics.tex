@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Lexicon metrics (\%), averaged over temperatures, against expert reference levels. The final row reports the answer-weighted pooled reference level for validation and test.}
+\label{tab:lexicon-metrics}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X r r r@{}}
+\toprule
+\textbf{Model} & \textbf{Condition} & \textbf{Empathy} & \textbf{Creativity} & \textbf{Tone} \\
+\midrule
+Base & \texttt{zero\_shot} & 67.1 & 0.03 & 38.3 \\
+Base & \texttt{with\_qa\_context} & 68.1 & 0.04 & 37.7 \\
+Base & \texttt{plan\_then\_post} & 67.2 & 0.09 & 36.5 \\
+\midrule
+\textit{Expert (pooled)} & --- & \textit{67.1} & \textit{0.01} & \textit{36.7} \\
+\bottomrule
+\end{tabularx}
+\end{table}
