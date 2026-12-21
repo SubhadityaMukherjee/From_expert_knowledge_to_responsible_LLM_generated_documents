@@ -124,7 +124,7 @@ def main() -> None:
         row = qmeta[qid]
         title = title.split(". ", 1)[-1]  # drop the "N. " prefix: the subsection carries the number
         one_line = lambda t: tex(clip(t, 400).replace("\n", " "))
-        lines = [rf"\subsection*{{Example {number}: {tex(title)}}}", "",
+        lines = [rf"\subsection*{{Example {number} (Q{qid:g}): {tex(title)}}}", "",
                  r"\begin{promptbox}",
                  rf"\textbf{{Q{qid:g} --- {tex(row['question_title'])}}}", "",
                  tex(clip(row["question_body"], 350).replace("\n", " ")), "",
