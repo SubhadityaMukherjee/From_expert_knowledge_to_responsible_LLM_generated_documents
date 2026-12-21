@@ -3,7 +3,7 @@
 For every (model, condition, temperature, question) the stage generates an
 answer (or reuses the disk cache), then scores it with:
 
-- ROUGE-1/2/L F1 against the expert answers (ranked by community vote score),
+- ROUGE-1/2/L F1 against the expert answers (up to 5 per question),
 - LLM-as-judge (JUDGE_MODEL, 1-10 rubric: ethical/legal grounding, specificity,
   communication style, overall),
 - the deterministic lexicon metrics (see lexicon_metrics).
@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
-from openai import OpenAI
+from openai import NotFoundError, OpenAI
 from rouge_score import rouge_scorer
 
 from .azure_client import check_deployments, connect_client, deployment_id
@@ -41,12 +41,12 @@ ROUGE_METRICS = ["rouge1", "rouge2", "rougeL"]
 
 
 def build_eval_tasks(eval_df: pd.DataFrame) -> list[dict]:
-    """One generation task per question; references are its expert answers,
-    ranked by community vote score."""
+    """One generation task per question; references are its expert answers
+    (up to 5, in export order)."""
     tasks = []
     for qid, g in eval_df.groupby("question_id"):
         row = g.iloc[0]
-        refs = g.sort_values("vote_score", ascending=False)["answer_description"].dropna().head(5).tolist()
+        refs = g["answer_description"].dropna().head(5).tolist()
         tasks.append({
             "question_id": qid,
             "theme_name": row["theme_name"],

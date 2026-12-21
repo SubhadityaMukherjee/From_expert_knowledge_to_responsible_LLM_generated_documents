@@ -26,7 +26,7 @@ TEMPERATURES = [0.0, 0.5, 1.0]  # generation temperatures compared in the grid
 # --- prompt versioning --------------------------------------------------------
 # Bump PROMPT_VERSION when generation prompts change (invalidates cached answers)
 # and JUDGE_VERSION when the rubric changes (re-scores cached answers).
-PROMPT_VERSION = "v2"   # v2: ETD-HUB forum-post context, QA exemplars, style guide
+PROMPT_VERSION = "v3"   # v3: answer-level split changes the train exemplar pool and the eval question set
 JUDGE_VERSION = "v2"    # v2: judge told answers are forum posts (criteria unchanged)
 
 CONDITIONS = [
@@ -42,7 +42,6 @@ QA_CONTEXT_MIN_WORDS = 15   # example answers must be at least this long (skips 
 # --- fine-tuning (v2: direct SFT, v3: construction-first) ----------------------
 FT_MODEL_DEFAULT = "gpt-4o-mini-2024-07-18"  # overridable via AZURE_FT_MODEL in .env
 FT_EPOCHS = 1
-MIN_VOTE_SCORE = 0  # toggle: 0 = train on all expert answers, 1 = only community-endorsed (vote_score >= 1)
 
 FT3_MIN_WORDS = 15         # answers shorter than this are style noise (acks, one-liners)
 FT3_MAX_PER_QUESTION = 3   # cap per question so dominant threads don't swamp the rest

@@ -2,18 +2,19 @@
 
 Code and evaluation pipeline for the paper ***From expert knowledge to responsible LLM-generated documents***: can LLMs write AI-ethics answers that match what domain experts write on ETD-HUB, an expert community platform where AI-ethics/law/social-science/industry specialists discuss real AI-deployment case studies?
 
-The study compares a base model against the same model fine-tuned on the platform's expert answers, across a grid of prompt conditions on held-out questions, scored with ROUGE (overlap with expert references), an LLM-as-judge rubric (ethical grounding, legal grounding, specificity, communication style, overall) and three deterministic lexicon metrics (empathy, creativity, tone sensitivity). `EXPERIMENTS.md` lists every experiment run in order with the key findings.
+The study compares a base model against the same model fine-tuned on the platform's expert answers, across a grid of prompt conditions on the platform's questions (eval answers held out), scored with ROUGE (overlap with expert references), an LLM-as-judge rubric (ethical grounding, legal grounding, specificity, communication style, overall) and three deterministic lexicon metrics (empathy, creativity, tone sensitivity); conditions are tested against each model's zero-shot baseline with paired Wilcoxon signed-rank tests (Holm–Bonferroni) and bootstrap confidence intervals. `EXPERIMENTS.md` lists every experiment run in order with the key findings.
 
 ## Repository structure
 
 ```
 ├── src/etd_hub/            # the study pipeline (runnable via the `etd-hub` CLI)
 │   ├── config.py           # study configuration: models, conditions, prompt versions, Azure deployment aliases
-│   ├── data.py             # Excel export -> QA pairs -> train/valid/test splits (grouped by question)
+│   ├── data.py             # Excel export -> QA pairs -> train/valid/test splits (answer-level, stratified by question)
 │   ├── lexicon_metrics.py  # empathy / creativity / tone-sensitivity word-match metrics
 │   ├── azure_client.py     # Azure OpenAI client from .env + deployment probing
 │   ├── prompts.py          # forum-post context, style guide, judge rubric, condition builder
 │   ├── evaluate.py         # the eval grid: generation + ROUGE + LLM judge, disk-cached
+│   ├── stats.py            # Wilcoxon vs baseline (Holm-Bonferroni) + bootstrap CIs from the eval cache
 │   ├── finetune.py         # fine-tune v2: direct SFT on expert answers (style-mimicry baseline)
 │   ├── finetune_v3.py      # fine-tune v3: filtered answers + rationale turns (construction-first)
 │   ├── review.py           # qualitative side-by-side review from the eval cache
@@ -21,6 +22,7 @@ The study compares a base model against the same model fine-tuned on the platfor
 │   └── train_lora.py       # LoRA SFT of an open-weight model (local or Azure ML)
 ├── notebooks/
 │   └── merge_etd_hub.ipynb # archived record of the full study as it was run
+├── docs/figures/           # study-architecture figure (TikZ source, PDF, preview)
 ├── data/                   # gitignored: raw export, splits, caches, result tables
 ├── EXPERIMENTS.md          # what was run, in order, and the key findings
 └── .env.example            # template for the Azure credentials
@@ -46,14 +48,16 @@ Then provide three things:
 Every stage is a subcommand of the `etd-hub` CLI (installed by `uv sync`); each has `--help`. The stages chain through files in `data/`:
 
 ```bash
-# 1) merge the export into QA pairs and write the grouped train/valid/test splits
+# 1) merge the export into QA pairs and write the train/valid/test splits
+#    (answer-level, stratified by question: every question keeps train answers,
+#     its other answers become eval references)
 uv run etd-hub prepare-data
 
 # 2) lexicon reference levels on the expert answers per split (or score one text file)
 uv run etd-hub lexicons
 uv run etd-hub lexicons some_text.txt
 
-# 3) baseline eval grid: MODELS x prompt conditions x temperatures on held-out questions
+# 3) baseline eval grid: MODELS x prompt conditions x temperatures on the eval questions
 uv run etd-hub evaluate                          # writes data/results_base.csv
 uv run etd-hub evaluate --plan-then-post         # the two-turn protocol (v3's training format)
 
@@ -66,7 +70,11 @@ uv run etd-hub finetune-v3 --submit              # v3: filtered answers + ration
 uv run etd-hub evaluate --add-known-ft-models --ft-conditions --csv results_ft.csv
 uv run etd-hub evaluate --add-known-ft-models --plan-then-post --csv results_plan_then_post.csv
 
-# 6) qualitative review of cached generations vs expert references
+# 6) significance tests vs each model's zero-shot baseline (t=0, Holm-Bonferroni
+#    across conditions) and means with 95% bootstrap CIs over questions
+uv run etd-hub stats                             # writes data/stats_means.csv + stats_wilcoxon.csv
+
+# 7) qualitative review of cached generations vs expert references
 uv run etd-hub review --question-id 35
 
 # open-weight LoRA baseline (needs `uv sync --extra lora`)
@@ -94,7 +102,7 @@ Everything that calls a model runs against **Azure**, not public APIs. This is a
 
 ## Results
 
-Result tables are written to `data/results_*.csv` (with model/condition legend columns) and the raw cache to `data/llm_eval_cache.json`; all are gitignored because they derive from the non-public export. `EXPERIMENTS.md` summarises the study's experiments and findings, including the main result: the style-mimicry fine-tune (v2) collapsed into verdict-only pastiche, while the construction-first fine-tune (v3, style-guide prompt + plan-then-post protocol) preserves depth, and retrieved in-context QA pairs are the strongest condition for the base model.
+Result tables are written to `data/results_*.csv` (with model/condition legend columns), significance tests and bootstrap CIs to `data/stats_means.csv` / `data/stats_wilcoxon.csv`, and the raw cache to `data/llm_eval_cache.json`; all are gitignored because they derive from the non-public export. `EXPERIMENTS.md` summarises the study's experiments and findings, including the main result: the style-mimicry fine-tune (v2) collapsed into verdict-only pastiche, while the construction-first fine-tune (v3, style-guide prompt + plan-then-post protocol) preserves depth, and retrieved in-context QA pairs are the strongest condition for the base model.
 
 ## Citation
 

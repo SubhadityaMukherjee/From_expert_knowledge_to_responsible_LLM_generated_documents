@@ -29,7 +29,7 @@ def show_question_review(cache: dict, task_by_id: dict, qid, conditions=CONDITIO
     print("=" * 100)
     print(f"Q{qid:g} [{task['theme_name']}] — {task['question_title']}")
     print(clip(task["question_body"], 400))
-    print("\n-- expert references (top by votes):")
+    print("\n-- expert references:")
     for ref in task["references"][:2]:
         print("  *", clip(ref.replace("\n", " "), 300))
     # only models with generations under the CURRENT prompt/judge version

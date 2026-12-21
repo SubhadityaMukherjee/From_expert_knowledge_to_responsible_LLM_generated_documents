@@ -2,15 +2,16 @@
 
 Merge graph (join keys in parentheses):
 
-    Themes (Theme ID) <- Questions (Theme ID, Question ID) <- Answers (Question ID, Answer ID) <- Votes (Answer ID, Vote ID)
+    Themes (Theme ID) <- Questions (Theme ID, Question ID) <- Answers (Question ID, Answer ID)
 
-Sheets are merged with prefixed columns (`theme_`, `question_`, `answer_`,
-`vote_`) so same-named fields don't collide. From the merged frame we build
-**QA pairs** (one row per answer, votes aggregated into `vote_score` as a
-quality signal) and a train/valid/test split **grouped by `question_id`**, so
-all answers to the same question land in the same split (no leakage between
-train and eval). Splits are written to `data/etd_qa_<split>.jsonl` and are the
-input of every later stage (fine-tuning, evaluation, review).
+Sheets are merged with prefixed columns (`theme_`, `question_`, `answer_`)
+so same-named fields don't collide. From the merged frame we build **QA pairs**
+(one row per answer) and a train/valid/test split **at the answer level,
+stratified by question**: each question's answers are shuffled and dealt to
+the splits proportionally, so every question keeps train answers (exemplar and
+fine-tuning material) while its other answers become eval references. Splits
+are written to `data/etd_qa_<split>.jsonl` and are the input of every later
+stage (fine-tuning, evaluation, review).
 
 Run:
     uv run etd-hub prepare-data [--excel PATH] [--out-dir DIR]
@@ -31,10 +32,9 @@ EXPORT_COLS = [
     "theme_problem_category", "theme_model_category", "theme_domain_category",
     "question_id", "question_title", "question_body", "question_language",
     "answer_id", "answer_description", "answer_language", "answer_parent_answer_id",
-    "vote_score", "vote_count",
 ]
 
-SHEET_KEYS = [("Themes", "theme_id"), ("Questions", "question_id"), ("Answers", "answer_id"), ("Votes", "vote_id")]
+SHEET_KEYS = [("Themes", "theme_id"), ("Questions", "question_id"), ("Answers", "answer_id")]
 
 
 def _snake(name: str) -> str:
@@ -53,14 +53,14 @@ def _prefix_columns(df: pd.DataFrame, prefix: str, keep: set[str]) -> pd.DataFra
 
 
 def create_merged_dataframe(excel_path, how: str = "left") -> pd.DataFrame:
-    """Merge the Themes, Questions, Answers and Votes sheets into one dataframe.
+    """Merge the Themes, Questions and Answers sheets into one dataframe.
 
-    Join keys: Theme ID, Question ID, Answer ID (renamed to snake_case).
+    Join keys: Theme ID, Question ID (renamed to snake_case).
 
     Args:
         excel_path: Path to the ETD Hub Excel export.
-        how: Merge strategy. 'left' keeps every theme/question/answer even if it
-            has no votes; 'inner' keeps only rows that have votes.
+        how: Merge strategy. 'left' keeps every theme/question even if it has
+            no answers; 'inner' keeps only rows that have answers.
 
     Returns:
         Merged dataframe with prefixed columns from each sheet.
@@ -68,9 +68,8 @@ def create_merged_dataframe(excel_path, how: str = "left") -> pd.DataFrame:
     themes = _prefix_columns(pd.read_excel(excel_path, sheet_name="Themes"), "theme", keep={"theme_id"})
     questions = _prefix_columns(pd.read_excel(excel_path, sheet_name="Questions"), "question", keep={"question_id", "theme_id"})
     answers = _prefix_columns(pd.read_excel(excel_path, sheet_name="Answers"), "answer", keep={"answer_id", "question_id"})
-    votes = _prefix_columns(pd.read_excel(excel_path, sheet_name="Votes"), "vote", keep={"vote_id", "answer_id"})
 
-    for name, df, key in [("Themes", themes, "theme_id"), ("Questions", questions, "question_id"), ("Answers", answers, "answer_id"), ("Votes", votes, "vote_id")]:
+    for name, df, key in [("Themes", themes, "theme_id"), ("Questions", questions, "question_id"), ("Answers", answers, "answer_id")]:
         if not df[key].is_unique:
             raise ValueError(f"{name}: '{key}' is not a unique key")
 
@@ -78,7 +77,6 @@ def create_merged_dataframe(excel_path, how: str = "left") -> pd.DataFrame:
         themes
         .merge(questions, on="theme_id", how=how)
         .merge(answers, on="question_id", how=how)
-        .merge(votes, on="answer_id", how=how)
     )
     return merged
 
@@ -86,10 +84,10 @@ def create_merged_dataframe(excel_path, how: str = "left") -> pd.DataFrame:
 def print_merge_sanity_checks(excel_path, merged: pd.DataFrame) -> None:
     """Check the left-join merge invariants against the raw sheet row counts.
 
-    Verifies that every vote row of the Votes sheet appears exactly once in the
-    merged frame and prints the row counts of all four source sheets.
+    Verifies that every answer row of the Answers sheet appears exactly once in
+    the merged frame and prints the row counts of all three source sheets.
     """
-    sheets = {name: pd.read_excel(excel_path, sheet_name=name) for name in ["Themes", "Questions", "Answers", "Votes"]}
+    sheets = {name: pd.read_excel(excel_path, sheet_name=name) for name in ["Themes", "Questions", "Answers"]}
 
     print("Sanity checks")
     print("-" * 40)
@@ -98,50 +96,42 @@ def print_merge_sanity_checks(excel_path, merged: pd.DataFrame) -> None:
     print("-" * 40)
     print(f"Rows in merged (left join): {len(merged)}")
     print(f"Rows with an answer:        {merged['answer_id'].notna().sum()}")
-    print(f"Rows with a vote:           {merged['vote_id'].notna().sum()}")
-    print(f"Vote rows == Votes sheet:   {merged['vote_id'].notna().sum() == len(sheets['Votes'])}")
-    print(f"Duplicate non-null votes:   {merged['vote_id'].dropna().duplicated().sum()}")
+    print(f"Answer rows == Answers sheet: {merged['answer_id'].notna().sum() == len(sheets['Answers'])}")
+    print(f"Duplicate non-null answers: {merged['answer_id'].dropna().duplicated().sum()}")
 
 
 def create_qa_training_dataframe(excel_path) -> pd.DataFrame:
-    """One row per answer: its question, theme and aggregated vote score.
+    """One row per answer: its question and theme context.
 
-    Collapses the vote-duplicated merged dataframe into clean QA pairs for
-    LLM training; vote_score (sum of vote values) is a quality signal.
+    Collapses the merged dataframe into clean QA pairs for LLM training.
     """
     merged = create_merged_dataframe(excel_path, how="left")
-
-    answers = merged[merged["answer_id"].notna()].drop_duplicates(subset="answer_id")
-
-    vote_agg = (
-        merged[merged["vote_id"].notna()]
-        .groupby("answer_id", as_index=False)
-        .agg(vote_score=("vote_value", "sum"), vote_count=("vote_id", "size"))
-    )
-
-    qa = (
-        answers
-        .drop(columns=[c for c in answers.columns if c.startswith("vote_")])
-        .merge(vote_agg, on="answer_id", how="left")
-    )
-    qa[["vote_score", "vote_count"]] = qa[["vote_score", "vote_count"]].fillna(0).astype(int)
-    return qa
+    return merged[merged["answer_id"].notna()].drop_duplicates(subset="answer_id")
 
 
 def split_train_valid_test(qa_df: pd.DataFrame, valid_frac: float = 0.1, test_frac: float = 0.1, seed: int = 42) -> dict[str, pd.DataFrame]:
-    """Split QA pairs into train/valid/test, grouped by question_id so all
-    answers to the same question land in the same split (no leakage)."""
-    questions = qa_df[["question_id"]].drop_duplicates().sample(frac=1.0, random_state=seed)
-    n = len(questions)
-    n_test = round(n * test_frac)
-    n_valid = round(n * valid_frac)
-    test_q = questions.iloc[:n_test]["question_id"]
-    valid_q = questions.iloc[n_test:n_test + n_valid]["question_id"]
-    return {
-        "train": qa_df[qa_df["question_id"].isin(questions.iloc[n_test + n_valid:]["question_id"])],
-        "valid": qa_df[qa_df["question_id"].isin(valid_q)],
-        "test": qa_df[qa_df["question_id"].isin(test_q)],
-    }
+    """Split QA pairs at the answer level, stratified by question.
+
+    Each question's answers are shuffled and dealt proportionally to test and
+    valid (at least one answer each when the question has enough of them, and
+    train always keeps at least one), so every question appears in train and —
+    for questions with >=3 answers — in every split. Unlike a question-grouped
+    split this deliberately lets the same question occur in train and eval:
+    its train answers act as exemplars/fine-tuning material while its other
+    answers become eval references.
+    """
+    parts = {"train": [], "valid": [], "test": []}
+    for _, g in qa_df.groupby("question_id"):
+        g = g.sample(frac=1.0, random_state=seed)  # shuffle within the question
+        n = len(g)
+        n_test = max(1 if n >= 3 else 0, round(n * test_frac))
+        n_valid = max(1 if n >= 2 else 0, round(n * valid_frac))
+        if n_test + n_valid > n - 1:  # train always keeps at least one answer
+            n_valid = max(0, n - 1 - n_test)
+        parts["test"].append(g.iloc[:n_test])
+        parts["valid"].append(g.iloc[n_test:n_test + n_valid])
+        parts["train"].append(g.iloc[n_test + n_valid:])
+    return {name: pd.concat(dfs) for name, dfs in parts.items()}
 
 
 def save_splits(splits: dict[str, pd.DataFrame], qa_df: pd.DataFrame, data_dir: Path, export_cols: list[str] = None) -> dict[str, Path]:

@@ -15,6 +15,7 @@ def main() -> None:
     sub.add_parser("finetune", help="Fine-tune v2: chat-format SFT datasets + Azure AI Foundry job")
     sub.add_parser("finetune-v3", help="Fine-tune v3: filtered answers + rationale turns + Azure AI Foundry job")
     sub.add_parser("review", help="Qualitative side-by-side review from the eval cache")
+    sub.add_parser("stats", help="Wilcoxon vs baseline (Holm-Bonferroni) + bootstrap CIs from the eval cache")
     sub.add_parser("experiment-log", help="Regenerate EXPERIMENTS.md from the study trackers")
     sub.add_parser("train-lora", help="LoRA fine-tune of an open-weight model (requires the 'lora' extra)", add_help=False)
     # each stage module owns its flags; the dispatcher only picks the command
@@ -26,7 +27,7 @@ def main() -> None:
         train_lora.main(rest)
         return
 
-    from . import data, evaluate, experiment_log, finetune, finetune_v3, lexicon_metrics, review
+    from . import data, evaluate, experiment_log, finetune, finetune_v3, lexicon_metrics, review, stats
 
     {"prepare-data": data,
      "lexicons": lexicon_metrics,
@@ -34,4 +35,5 @@ def main() -> None:
      "finetune": finetune,
      "finetune-v3": finetune_v3,
      "review": review,
+     "stats": stats,
      "experiment-log": experiment_log}[args.command].main(rest)

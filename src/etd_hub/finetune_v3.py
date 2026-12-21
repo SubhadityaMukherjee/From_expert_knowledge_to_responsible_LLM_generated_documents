@@ -6,8 +6,8 @@ single case study) with a bare question -> answer mapping. v3 changes what the
 model is asked to *do* with each example:
 
 1. **Filtered + capped data** — test posts and <15-word answers are dropped, and
-   at most 3 answers per question survive (ranked by vote score, then length),
-   so near-duplicate one-liners stop dominating the gradient.
+   at most 3 answers per question survive (ranked by length), so near-duplicate
+   one-liners stop dominating the gradient.
 2. **Style-guide system prompt in training** — the training system prompt is the
    *same* ETD_HUB_CONTEXT + ANSWER_CONSTRUCTION_GUIDE + case study used by the
    `with_style_guide*` eval conditions, so train and eval prompts align.
@@ -50,13 +50,13 @@ def is_platform_test(row) -> bool:
 def select_ft3_answers(split_df: pd.DataFrame, min_words: int = FT3_MIN_WORDS,
                        max_per_question: int = FT3_MAX_PER_QUESTION) -> pd.DataFrame:
     """Answers worth learning from: real text, no platform test posts, at least
-    `min_words` words, at most `max_per_question` per question ranked by vote
-    score then length, deduplicated by exact text."""
+    `min_words` words, at most `max_per_question` per question ranked by
+    length, deduplicated by exact text."""
     cands = split_df[split_df["answer_description"].notna()].copy()
     cands = cands[~cands.apply(is_platform_test, axis=1)]
     cands = cands[cands["answer_description"].str.split().str.len() >= min_words]
     cands["_len"] = cands["answer_description"].str.split().str.len()
-    cands = cands.sort_values(["vote_score", "_len"], ascending=False)
+    cands = cands.sort_values("_len", ascending=False)
     kept = cands.groupby("question_id", as_index=False).head(max_per_question)
     kept = kept.drop_duplicates(subset=["answer_description"])
     return kept.drop(columns="_len").sort_values("answer_id")

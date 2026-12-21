@@ -108,15 +108,19 @@ def retrieve_qa_exemplars(train_df: pd.DataFrame, task: dict, k: int = None, min
     """Top-k train QA pairs showing how the community answers (for in-context use).
 
     Same-theme pairs get a 2x weight, then lexical similarity of the questions
-    (Jaccard over content tokens); ties break by vote score, then answer length.
-    Platform test posts and answers shorter than `min_words` are never picked,
-    and at most one answer per question is returned.
+    (Jaccard over content tokens); ties break by answer length. The eval
+    question's own answers are never picked (the split shares questions across
+    splits, so they sit in train — using them would leak the reference
+    material). Platform test posts and answers shorter than `min_words` are
+    also never picked, and at most one answer per question is returned.
     """
     k = QA_CONTEXT_K if k is None else k
     min_words = QA_CONTEXT_MIN_WORDS if min_words is None else min_words
     q_tokens = _tokens(f"{task['question_title']} {task['question_body']}")
     scored = []
     for _, r in train_df.iterrows():
+        if r["question_id"] == task["question_id"]:
+            continue  # exemplars must answer OTHER questions
         ans = r["answer_description"]
         if pd.isna(ans) or len(str(ans).split()) < min_words:
             continue
@@ -125,10 +129,10 @@ def retrieve_qa_exemplars(train_df: pd.DataFrame, task: dict, k: int = None, min
         cand_tokens = _tokens(f"{r['question_title']} {r['question_body']}")
         sim = len(q_tokens & cand_tokens) / max(1, len(q_tokens | cand_tokens))
         theme_bonus = 2.0 * float(r["theme_name"] == task["theme_name"])
-        scored.append((theme_bonus + sim, int(r["vote_score"]), len(str(ans).split()), r))
-    scored.sort(key=lambda t: (t[0], t[1], t[2]), reverse=True)
+        scored.append((theme_bonus + sim, len(str(ans).split()), r))
+    scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
     picked, seen_q = [], set()
-    for s, _, _, r in scored:
+    for s, _, r in scored:
         if r["question_id"] in seen_q:
             continue
         seen_q.add(r["question_id"])

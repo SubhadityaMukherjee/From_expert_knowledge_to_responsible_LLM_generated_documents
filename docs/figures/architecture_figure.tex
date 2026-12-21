@@ -1,0 +1,30 @@
+% Drop-in figure environment for the paper:
+%   \input{figures/architecture_figure}
+% Requires in the preamble:
+%   \usepackage{tikz}
+%   \usetikzlibrary{positioning, fit, calc, arrows.meta}
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{architecture_tikz.tex}}
+  \caption{%
+    Study architecture. \textbf{(a)}~The EDT-HUB export (14 themes, 26
+    questions, 511 answers on 24 of them) is joined and collapsed to one row
+    per answer, then split into train/validation/test \emph{at the answer
+    level, stratified by question}: every question keeps training answers
+    while its other answers become evaluation material; the union of the
+    validation and test splits forms the evaluation set of 21 questions with
+    up to 5 expert answers per question as references.
+    \textbf{(b)}~Three model arms --- the un-fine-tuned base model, the direct
+    style-mimicry fine-tune (v2), and the construction-first fine-tune with a
+    rationale turn (v3) --- answer every evaluation question under 6--7 prompt
+    conditions and 3 temperatures, additionally under a two-turn
+    plan-then-post protocol. Dashed arrows denote fine-tuning.
+    \textbf{(c)}~Each generation is scored with overlap metrics (ROUGE), an
+    LLM-as-judge rubric anchored to the expert references, and deterministic
+    lexicon measures; scores are cached content-addressedly, and each
+    condition is compared with the same model's zero-shot baseline using
+    paired Wilcoxon signed-rank tests over questions with Holm--Bonferroni
+    correction, reporting means with 95\% bootstrap confidence intervals
+    obtained by resampling questions.}
+  \label{fig:architecture}
+\end{figure*}

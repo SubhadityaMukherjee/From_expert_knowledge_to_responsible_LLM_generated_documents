@@ -24,21 +24,20 @@ import pandas as pd
 from openai import APIConnectionError, OpenAI
 
 from .azure_client import connect_client
-from .config import DATA_DIR, ENV_PATH, FT_EPOCHS, MIN_VOTE_SCORE, ft_model
+from .config import DATA_DIR, ENV_PATH, FT_EPOCHS, ft_model
 from .data import load_splits
 from .prompts import legacy_system_prompt
 
 
-def to_chat_records(split_df: pd.DataFrame, min_vote_score: int = 0) -> list[dict]:
+def to_chat_records(split_df: pd.DataFrame) -> list[dict]:
     """Convert a QA split to OpenAI chat-format fine-tuning records.
 
     system = theme context (the expert case study), user = question title + body,
-    assistant = expert answer. Rows below `min_vote_score` and rows without
-    answer text are skipped.
+    assistant = expert answer. Rows without answer text are skipped.
     """
     records = []
     for _, r in split_df.iterrows():
-        if r["vote_score"] < min_vote_score or pd.isna(r["answer_description"]):
+        if pd.isna(r["answer_description"]):
             continue
         records.append({"messages": [
             {"role": "system", "content": legacy_system_prompt(r["theme_name"], r["theme_description"])},
@@ -48,15 +47,15 @@ def to_chat_records(split_df: pd.DataFrame, min_vote_score: int = 0) -> list[dic
     return records
 
 
-def write_ft_datasets(splits: dict[str, pd.DataFrame], data_dir: Path, min_vote_score: int = 0) -> tuple[Path, Path]:
+def write_ft_datasets(splits: dict[str, pd.DataFrame], data_dir: Path) -> tuple[Path, Path]:
     """Write the train/valid fine-tuning files `ft_train.jsonl` / `ft_valid.jsonl`.
 
     Returns:
         (train_path, valid_path) of the written JSONL files.
     """
-    ft_train = to_chat_records(splits["train"], min_vote_score)
-    ft_valid = to_chat_records(splits["valid"], min_vote_score)
-    print(f"train records: {len(ft_train)} (all answers) / {len(to_chat_records(splits['train'], 1))} (vote_score >= 1)")
+    ft_train = to_chat_records(splits["train"])
+    ft_valid = to_chat_records(splits["valid"])
+    print(f"train records: {len(ft_train)} (all answers)")
     print(f"valid records: {len(ft_valid)}")
 
     train_path = Path(data_dir) / "ft_train.jsonl"
@@ -182,7 +181,6 @@ def main(argv: list[str] = None) -> None:
     ap.add_argument("--submit", action="store_true", help="Upload datasets and submit the fine-tune job (otherwise report known jobs only)")
     ap.add_argument("--ft-model", default=None, help=f"Base model to fine-tune (default: AZURE_FT_MODEL from .env or {ft_model()})")
     ap.add_argument("--epochs", type=int, default=FT_EPOCHS)
-    ap.add_argument("--min-vote-score", type=int, default=MIN_VOTE_SCORE, help="0 = train on all expert answers, 1 = only community-endorsed")
     ap.add_argument("--suffix", default="edthub", help="Job suffix; the fine-tuned model id ends in '.ft-<job>-<suffix>'")
     ap.add_argument("--wait-minutes", type=int, default=240, help="How long to poll for job completion after submitting")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
@@ -190,7 +188,7 @@ def main(argv: list[str] = None) -> None:
     args = ap.parse_args(argv)
 
     splits = load_splits(args.data_dir)
-    train_path, valid_path = write_ft_datasets(splits, args.data_dir, args.min_vote_score)
+    train_path, valid_path = write_ft_datasets(splits, args.data_dir)
 
     client, _ = connect_client(args.env_file)
     ft_jobs = submit_finetune_jobs(client, [args.ft_model or ft_model()], args.data_dir / "ft_jobs.json",
