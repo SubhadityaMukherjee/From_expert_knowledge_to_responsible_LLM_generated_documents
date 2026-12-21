@@ -100,11 +100,24 @@ def main() -> None:
                 clip(e_b["answer"], 1100), "",
                 f"*{note}*", ""]
 
-    def tex_score_row(label, cond, e) -> str:
-        s, r = e.get("scores", {}), e.get("rouge", {})
-        vals = [s.get("overall", "?"), s.get("ethical_grounding", "?"), s.get("legal_grounding", "?"),
-                s.get("specificity", "?"), s.get("communication_style", "?"), r.get("rougeL", "?")]
-        return rf"{tex(label)} / \texttt{{{tex(cond)}}} & " + " & ".join(str(v) for v in vals) + r" \\"
+    def tex_score_table(label_a, cond_a, e_a, label_b, cond_b, e_b) -> list[str]:
+        """Transposed score table: metrics as rows, the two answers as columns
+        (narrow enough for a two-column page)."""
+        metrics = [("Overall", "scores", "overall"), ("Ethical", "scores", "ethical_grounding"),
+                   ("Legal", "scores", "legal_grounding"), ("Specificity", "scores", "specificity"),
+                   ("Comm.\\ style", "scores", "communication_style"), ("ROUGE-L", "rouge", "rougeL")]
+
+        def val(e, where, key):
+            return (e.get(where) or {}).get(key, "?")
+
+        cell = lambda label, cond: rf"\textbf{{{tex(label)}}} / \texttt{{{tex(cond)}}}"
+        return [r"{\scriptsize\setlength{\tabcolsep}{2pt}",
+                r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}",
+                r"\hline",
+                f" & {cell(label_a, cond_a)} & {cell(label_b, cond_b)} \\\\",
+                r"\hline"] \
+            + [f"{name} & {val(e_a, w, k)} & {val(e_b, w, k)} \\\\" for name, w, k in metrics] \
+            + [r"\hline", r"\end{tabular}}", ""]
 
     def tex_block(qid, pair, number, title, note):
         (label_a, cond_a, e_a), (label_b, cond_b, e_b) = pair
@@ -116,11 +129,7 @@ def main() -> None:
                  rf"\textbf{{Q{qid:g} --- {tex(row['question_title'])}}}", "",
                  tex(clip(row["question_body"], 350).replace("\n", " ")), "",
                  rf"\textit{{Expert reference (excerpt):}} {one_line(refs.get(qid, ['—'])[0])}", "",
-                 r"\begin{tabular}{@{}lrrrrrr@{}}", r"\hline",
-                 r" & Overall & Ethical & Legal & Spec. & Comm. & ROUGE-L \\", r"\hline",
-                 tex_score_row(label_a, cond_a, e_a),
-                 tex_score_row(label_b, cond_b, e_b),
-                 r"\hline", r"\end{tabular}", "",
+                 *tex_score_table(label_a, cond_a, e_a, label_b, cond_b, e_b),
                  rf"\textbf{{{tex(label_a)} / \texttt{{{tex(cond_a)}}}:}}", "",
                  tex(clip(e_a["answer"], 1100)), "",
                  rf"\textbf{{{tex(label_b)} / \texttt{{{tex(cond_b)}}}:}}", "",
