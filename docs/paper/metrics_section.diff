@@ -1,5 +1,5 @@
 diff --git old/docs/paper/metrics_section_old.tex new/docs/paper/metrics_section_new.tex
-index de4737f..0093e7c 100644
+index de4737f..339540a 100644
 --- old/docs/paper/metrics_section_old.tex
 +++ new/docs/paper/metrics_section_new.tex
 @@ -1,5 +1,7 @@
@@ -12,7 +12,7 @@ index de4737f..0093e7c 100644
  \subsection{Metrics}
  
  Each generated answer is evaluated using three complementary metric
-@@ -8,12 +10,12 @@ measures.
+@@ -8,7 +10,7 @@ measures.
  
  \paragraph{LLM-as-judge.}
  A reasoning model (\texttt{gpt-5.6-sol}) evaluates each generated
@@ -21,19 +21,13 @@ index de4737f..0093e7c 100644
  The judge assigns scores from 1 to 10 on five dimensions:
  \texttt{ethical\_grounding}, \texttt{legal\_grounding},
  \texttt{specificity}, \texttt{communication\_style}, and
- \texttt{overall}. Scores are assigned in relation to expert
--references. Both candidate answers and references are treated as
-+references\textcolor{red}{ --- up to five held-out answers per question}. Both candidate answers and references are treated as
- forum posts: length, headings, and report-style formatting are not
- rewarded in themselves, and conversational tone is not penalized. The full prompt given to the judge can be found above (ref \ref{app:judge-prompt}).
- 
 @@ -22,8 +24,7 @@ We compute the scores of ROUGE-1, ROUGE-2, and ROUGE-L F1 using the Porter
  stemmer, following Lin \cite{lin2004rouge}. Scores are calculated
  against the task's expert references, using multi-reference scoring
  when multiple references are available. In the context of community
 -threads, ROUGE measures lexical similarity to highly voted expert
 -answers rather than factual correctness or ethical quality.
-+threads, ROUGE measures lexical similarity to \textcolor{red}{the held-out expert reference answers} rather than factual correctness or ethical quality.
++threads, ROUGE measures lexical similarity to \textcolor{red}{the expert reference answers} rather than factual correctness or ethical quality.
  
  \paragraph{Lexicon-based metrics.}
  We calculate three deterministic word-level measures: \emph{empathy},
