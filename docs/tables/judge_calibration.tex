@@ -3,7 +3,7 @@
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.2}
-\caption{Calibration of the LLM judge (\texttt{gpt-5.6-sol}) against one domain expert (E1) and an independent rerun of the judge model as the second rater (E2); the J--E2 columns therefore measure judge self-consistency, and the calibration evidence is J--E1 (platform test posts excluded), on a stratified sample of 54 generated answers plus 6 expert-written anchors (anchors enter E1--E2 only). Quadratic-weighted Cohen's $\kappa$ ($\kappa_w$), Spearman $\rho$ and mean absolute error (MAE) per rubric dimension; $\kappa_w \geq 0.6$ and $\rho \geq 0.7$ are the usual acceptance thresholds.}
+\caption{Calibration of the LLM judge (\texttt{gpt-5.6-sol}) against one domain expert (E1) and an independent LLM rater (Kimi-K2.6) as the second rater (E2); J--E2 is therefore cross-model consensus rather than self-agreement (platform test posts excluded), on a stratified sample of 54 generated answers plus 6 expert-written anchors (anchors enter E1--E2 only). Quadratic-weighted Cohen's $\kappa$ ($\kappa_w$), Spearman $\rho$ and mean absolute error (MAE) per rubric dimension; $\kappa_w \geq 0.6$ and $\rho \geq 0.7$ are the usual acceptance thresholds.}
 \label{tab:judge-calibration}
 \begin{tabular}{@{}l rrr rrr rrr@{}}
 \toprule
@@ -11,11 +11,11 @@
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
 \textbf{Dimension} & $\kappa_w$ & $\rho$ & MAE & $\kappa_w$ & $\rho$ & MAE & $\kappa_w$ & $\rho$ & MAE \\
 \midrule
-Ethical grounding & 0.93 & 0.92 & 0.53 & 0.90 & 0.86 & 0.81 & 0.97 & 0.94 & 0.33 \\
-Legal grounding & 0.87 & 0.92 & 0.77 & 0.87 & 0.91 & 0.85 & 0.96 & 0.95 & 0.30 \\
-Specificity & 0.94 & 0.94 & 0.43 & 0.91 & 0.90 & 0.69 & 0.96 & 0.92 & 0.35 \\
-Communication style & 0.82 & 0.84 & 0.70 & 0.77 & 0.74 & 0.81 & 0.96 & 0.89 & 0.31 \\
-Overall & 0.88 & 0.88 & 0.82 & 0.84 & 0.83 & 1.02 & 0.96 & 0.93 & 0.33 \\
+Ethical grounding & 0.65 & 0.84 & 1.72 & 0.90 & 0.86 & 0.81 & 0.72 & 0.89 & 1.54 \\
+Legal grounding & 0.71 & 0.86 & 1.30 & 0.87 & 0.91 & 0.85 & 0.85 & 0.90 & 0.80 \\
+Specificity & 0.58 & 0.80 & 1.82 & 0.91 & 0.90 & 0.69 & 0.66 & 0.82 & 1.46 \\
+Communication style & 0.63 & 0.64 & 1.75 & 0.77 & 0.74 & 0.81 & 0.61 & 0.72 & 1.69 \\
+Overall & 0.60 & 0.87 & 1.92 & 0.84 & 0.83 & 1.02 & 0.71 & 0.87 & 1.28 \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -91,9 +91,15 @@
    Wilcoxon signed-rank vs \texttt{zero\_shot} per model ($t{=}0$)\\
    Holm--Bonferroni over conditions\\
    means $+$ 95\% bootstrap CIs (resampled questions)};
-\node[data, below=of stats] (out)
+\node[box, below=of stats, fill=gray!20, text=red] (calib)
+  {\textbf{Judge calibration} (\texttt{etd-hub calibrate})\\
+   60-item stratified blinded sample\\
+   domain expert $+$ LLM rater (\texttt{Kimi-K2.6})\\
+   quadratic-weighted $\kappa$ $\cdot$ Spearman $\rho$ $\cdot$ MAE};
+\node[data, below=of calib] (out)
   {\texttt{results\_*.csv} $\cdot$ \texttt{stats\_means.csv}\\
-   \texttt{stats\_wilcoxon.csv} $\to$ tables};
+   \texttt{stats\_wilcoxon.csv} \textcolor{red}{$\cdot$ \texttt{judge\_calibration.tex}}\\
+   $\to$ tables (\texttt{docs/tables})};
 
 % ---- cross-stage arrows ----
 \draw[arr] (evalset.east) -- (stack.west)
@@ -104,7 +110,8 @@
 \draw[arr] (stack.east) -- (lex.west);
 \draw[arr] (scorers.south) -- (cache.north);
 \draw[arr] (cache) -- (stats);
-\draw[arr] (stats) -- (out);
+\draw[arr] (stats) -- (calib);
+\draw[arr] (calib) -- (out);
 
 % ================= stage frames (background layer, so they sit behind content) =================
 \pgfdeclarelayer{background}
@@ -114,7 +121,7 @@
       label={[stagetitle]north:{(a) Expert data (EDT-HUB)}}] (fa) {};
 \node[stage, fit=(ctx)(stack)(grid),
       label={[stagetitle]north:{(b) Generation: three model arms}}] (fb) {};
-\node[stage, fit=(scorers)(cache)(stats)(out),
-      label={[stagetitle]north:{(c) Scoring, statistics and aggregation}}] (fc) {};
+\node[stage, fit=(scorers)(cache)(stats)(calib)(out),
+      label={[stagetitle,text=red]north:{(c) Scoring, statistics and calibration}}] (fc) {};
 \end{pgfonlayer}
 \end{tikzpicture}

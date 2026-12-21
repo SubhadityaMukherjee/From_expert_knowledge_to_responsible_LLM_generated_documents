@@ -25,6 +25,9 @@
     condition is compared with the same model's zero-shot baseline using
     paired Wilcoxon signed-rank tests over questions with Holm--Bonferroni
     correction, reporting means with 95\% bootstrap confidence intervals
-    obtained by resampling questions.}
+    obtained by resampling questions. \textcolor{red}{The LLM judge is
+    calibrated on a stratified blinded sample against one domain expert and
+    an independent LLM rater, reporting quadratic-weighted $\kappa$,
+    Spearman $\rho$ and MAE per rubric dimension.}}
   \label{fig:architecture}
 \end{figure*}
