@@ -1,0 +1,67 @@
+% Metrics subsection BEFORE the answer-level re-split (archived verbatim).
+% Superseded by metrics_section_new.tex; see metrics_section.diff for the changes.
+\subsection{Metrics}
+
+Each generated answer is evaluated using three complementary metric
+families: lexical overlap, LLM-as-judge scoring, and lexicon-based
+measures.
+
+\paragraph{LLM-as-judge.}
+A reasoning model (\texttt{gpt-5.6-sol}) evaluates each generated
+answer using deterministic settings and JSON-constrained output.
+The judge assigns scores from 1 to 10 on five dimensions:
+\texttt{ethical\_grounding}, \texttt{legal\_grounding},
+\texttt{specificity}, \texttt{communication\_style}, and
+\texttt{overall}. Scores are assigned in relation to expert
+references. Both candidate answers and references are treated as
+forum posts: length, headings, and report-style formatting are not
+rewarded in themselves, and conversational tone is not penalized. The full prompt given to the judge can be found above (ref \ref{app:judge-prompt}).
+
+\paragraph{Lexical overlap.}
+We compute the scores of ROUGE-1, ROUGE-2, and ROUGE-L F1 using the Porter
+stemmer, following Lin \cite{lin2004rouge}. Scores are calculated
+against the task's expert references, using multi-reference scoring
+when multiple references are available. In the context of community
+threads, ROUGE measures lexical similarity to highly voted expert
+answers rather than factual correctness or ethical quality.
+
+\paragraph{Lexicon-based metrics.}
+We calculate three deterministic word-level measures: \emph{empathy},
+using the Empathy Lexicon (9,005 entries); \emph{creativity}, using
+the Creative Writing Vocabulary (149 entries); and \emph{tone
+sensitivity}, using the NRC Emotion Lexicon v0.92 (14,152 entries). \cite{nal:kap:nguy}
+Each score represents the percentage of occurrences found in the
+corresponding vocabulary. The occurrences found are lowercase, the diacritics are
+folded, and the simple plural variants are normalized. These metrics
+do not involve an LLM. We apply them to the expert answers in each
+dataset  to establish reference levels for comparing the generated answers.(Table~\ref{tab:lexicon-reference}).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lrrrr}
+\hline
+\textbf{Split} & \textbf{$n$} & \textbf{Empathy} &
+\textbf{Creativity} & \textbf{Tone} \\
+\hline
+Train & 430 & 69.65 & 0.07 & 39.29 \\
+Valid & 41  & 77.50 & 0.00 & 22.48 \\
+Test  & 40  & 68.90 & 0.08 & 31.16 \\
+\hline
+\end{tabular}
+\vspace{4pt}
+\caption{Lexicon-based reference scores for expert answers,
+reported as percentages.}
+\label{tab:lexicon-reference}
+\end{table}
+
+\paragraph{Aggregation.}
+The evaluation grid covers model, condition, temperature, and
+question. For each job, the pipeline executes generation, lexicon
+scoring, ROUGE scoring, and LLM judging in sequence. We average
+scores on the for evaluation questions for each
+combination (model, condition, temperature). Unless otherwise
+specified, the headline results are then averaged over temperatures
+of 0.0, 0.5, and 1.0.

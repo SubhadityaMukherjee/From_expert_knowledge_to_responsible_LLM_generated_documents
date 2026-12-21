@@ -140,16 +140,21 @@ def lexicon_vocabulary_table(lexicons: dict[str, set[str]]) -> pd.DataFrame:
 def dataset_lexicon_table(split_dfs: dict[str, pd.DataFrame], cache_path: Path = DATASET_CACHE,
                           lexicons: dict[str, set[str]] | None = None) -> pd.DataFrame:
     """Mean lexicon metrics over the expert answers of each split — the
-    reference level the LLM generations are compared against.
+    reference level the LLM generations are compared against. Platform test
+    posts are excluded, matching every other scoring stage.
 
     Cached on disk, keyed by a hash of the split's texts, so nothing is
     recomputed when the stage re-runs on unchanged data.
     """
+    from .data import is_platform_test_title  # late import keeps the module import graph flat
+
     lexicons = lexicons or get_lexicons()
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     rows = []
     for name in ["train", "valid", "test"]:
-        texts = [t for t in split_dfs[name]["answer_description"].dropna() if t]
+        split = split_dfs[name]
+        split = split[~split["question_title"].map(is_platform_test_title)]
+        texts = [t for t in split["answer_description"].dropna() if t]
         digest = hashlib.sha256("\n\n".join(texts).encode()).hexdigest()
         if digest not in cache:
             per_answer = [lexicon_scores(t, lexicons) for t in texts]

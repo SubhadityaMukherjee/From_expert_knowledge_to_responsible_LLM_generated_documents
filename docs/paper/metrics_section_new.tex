@@ -1,0 +1,71 @@
+% Metrics subsection AFTER the answer-level re-split re-run (20 eval questions,
+% platform test posts excluded everywhere, votes removed from the pipeline).
+% Changed text is marked \textcolor{red}{...}; see metrics_section.diff for the
+% line diff against metrics_section_old.tex.
+\subsection{Metrics}
+
+Each generated answer is evaluated using three complementary metric
+families: lexical overlap, LLM-as-judge scoring, and lexicon-based
+measures.
+
+\paragraph{LLM-as-judge.}
+A reasoning model (\texttt{gpt-5.6-sol}) evaluates each generated
+answer \textcolor{red}{at its default (reasoning-model) settings, returning prompt-constrained JSON verdicts}.
+The judge assigns scores from 1 to 10 on five dimensions:
+\texttt{ethical\_grounding}, \texttt{legal\_grounding},
+\texttt{specificity}, \texttt{communication\_style}, and
+\texttt{overall}. Scores are assigned in relation to expert
+references\textcolor{red}{ --- up to five held-out answers per question}. Both candidate answers and references are treated as
+forum posts: length, headings, and report-style formatting are not
+rewarded in themselves, and conversational tone is not penalized. The full prompt given to the judge can be found above (ref \ref{app:judge-prompt}).
+
+\paragraph{Lexical overlap.}
+We compute the scores of ROUGE-1, ROUGE-2, and ROUGE-L F1 using the Porter
+stemmer, following Lin \cite{lin2004rouge}. Scores are calculated
+against the task's expert references, using multi-reference scoring
+when multiple references are available. In the context of community
+threads, ROUGE measures lexical similarity to \textcolor{red}{the held-out expert reference answers} rather than factual correctness or ethical quality.
+
+\paragraph{Lexicon-based metrics.}
+We calculate three deterministic word-level measures: \emph{empathy},
+using the Empathy Lexicon (9,005 entries); \emph{creativity}, using
+the Creative Writing Vocabulary (149 entries); and \emph{tone
+sensitivity}, using the NRC Emotion Lexicon v0.92 (14,152 entries). \cite{nal:kap:nguy}
+Each score represents the percentage of occurrences found in the
+corresponding vocabulary. The occurrences found are lowercase, the diacritics are
+folded, and the simple plural variants are normalized. These metrics
+do not involve an LLM. We apply them to the expert answers in each
+dataset  to establish reference levels for comparing the generated answers.(Table~\ref{tab:lexicon-reference}).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lrrrr}
+\hline
+\textbf{Split} & \textbf{$n$} & \textbf{Empathy} &
+\textbf{Creativity} & \textbf{Tone} \\
+\hline
+\textcolor{red}{Train} & \textcolor{red}{396} & \textcolor{red}{71.04} & \textcolor{red}{0.08} & \textcolor{red}{37.33} \\
+\textcolor{red}{Valid} & \textcolor{red}{57}  & \textcolor{red}{67.52} & \textcolor{red}{0.00} & \textcolor{red}{36.76} \\
+\textcolor{red}{Test}  & \textcolor{red}{56}  & \textcolor{red}{66.12} & \textcolor{red}{0.02} & \textcolor{red}{35.45} \\
+\hline
+\end{tabular}
+\vspace{4pt}
+\caption{Lexicon-based reference scores for expert answers,
+reported as percentages\textcolor{red}{ (platform test posts excluded)}.}
+\label{tab:lexicon-reference}
+\end{table}
+
+\paragraph{Aggregation.}
+The evaluation grid covers model, condition, temperature, and
+question. For each job, the pipeline executes generation, lexicon
+scoring, ROUGE scoring, and LLM judging in sequence. We average
+scores \textcolor{red}{over the evaluation questions} for each
+combination (model, condition, temperature)\textcolor{red}{; platform test threads are excluded from all scoring}. Unless otherwise
+specified, the headline results are then averaged over temperatures
+of 0.0, 0.5, and 1.0. \textcolor{red}{For inference, each condition is compared with the same model's zero-shot baseline using paired Wilcoxon signed-rank tests over questions, with Holm--Bonferroni correction across conditions within each (model, temperature, metric) family; reported means carry 95\% bootstrap confidence intervals obtained by resampling questions (10{,}000 resamples).}
+
+\paragraph{\textcolor{red}{Judge calibration.}}
+\textcolor{red}{To validate the judge, a stratified sample of 60 generated answers (stratified by model arm, condition and judge-score band, plus expert-written anchors) was scored blindly with the same rubric by one domain expert, without knowledge of the condition; an independent LLM rater (\texttt{Kimi-K2.6}) served as the second rater, and a rerun of the judge model verified its self-consistency. Agreement is reported per rubric dimension as quadratic-weighted Cohen's $\kappa$, Spearman $\rho$, and mean absolute error (Table~\ref{tab:judge-calibration}); we treat $\kappa_w \geq 0.6$ and $\rho \geq 0.7$ as acceptance thresholds.}
