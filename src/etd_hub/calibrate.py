@@ -19,6 +19,14 @@ Two-phase pipeline (the experts' scoring happens between the phases):
    expert-expert (E1-E2) and judge-vs-expert (J-E1, J-E2), using
    quadratic-weighted Cohen's kappa, Spearman rho and MAE, and writes
    ``docs/tables/judge_calibration.tex`` (tab:judge-calibration).
+
+3. ``uv run etd-hub calibrate --llm-raters DEPLOYMENT1 DEPLOYMENT2``
+   fills the same blinded sheets with two OTHER LLMs (same rubric, same
+   question/references/answer inputs) and writes the consensus table
+   ``docs/tables/judge_consensus_llm.tex``. This is an inter-LLM robustness
+   check, NOT a calibration against domain-expert judgement — LLM raters share
+   biases with the judge, so keep the human-expert path for the paper's
+   calibration claim.
 """
 
 import argparse
@@ -30,9 +38,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from .config import DATA_DIR, JUDGE_MODEL, REPO_ROOT
+from .config import DATA_DIR, ENV_PATH, JUDGE_MODEL, REPO_ROOT
 from .data import load_splits
-from .evaluate import build_eval_tasks
+from .evaluate import _chat_with_retry, build_eval_tasks, parse_judge_json
 from .prompts import JUDGE_RUBRIC
 from .stats import load_cache_entries
 from .tables import TABLES_DIR, classify_model
@@ -193,18 +201,20 @@ def agreement_stats(x, y) -> dict:
             "mae": round(float(np.abs(x - y).mean()), 2)}
 
 
-def render_calibration_table(stats: dict, n_generated: int, n_anchors: int, judge_model: str) -> str:
-    """The tab:judge-calibration table: agreement per dimension and rater pair."""
+def render_calibration_table(stats: dict, n_generated: int, n_anchors: int, judge_model: str,
+                             rater_desc: str = r"two domain experts (E1, E2), blind to condition",
+                             label: str = "tab:judge-calibration") -> str:
+    """The calibration/consensus table: agreement per dimension and rater pair."""
     pairs = ["E1-E2", "J-E1", "J-E2"]
     lines = [
         r"\begin{table}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
         r"\renewcommand{\arraystretch}{1.2}",
-        rf"\caption{{Calibration of the LLM judge (\texttt{{{judge_model}}}) against two domain experts (E1, E2), "
-        rf"blind to condition, on a stratified sample of {n_generated} generated answers plus {n_anchors} "
+        rf"\caption{{Calibration of the LLM judge (\texttt{{{judge_model}}}) against {rater_desc}, "
+        rf"on a stratified sample of {n_generated} generated answers plus {n_anchors} "
         r"expert-written anchors (anchors enter E1--E2 only). Quadratic-weighted Cohen's $\kappa$ "
         r"($\kappa_w$), Spearman $\rho$ and mean absolute error (MAE) per rubric dimension; "
         r"$\kappa_w \geq 0.6$ and $\rho \geq 0.7$ are the usual acceptance thresholds.}",
-        r"\label{tab:judge-calibration}",
+        rf"\label{{{label}}}",
         r"\begin{tabular}{@{}l" + " rrr" * len(pairs) + r"@{}}", r"\toprule",
         r" & " + " & ".join(rf"\multicolumn{{3}}{{c}}{{{p}}}" for p in pairs) + r" \\",
         r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}",
@@ -222,7 +232,9 @@ def render_calibration_table(stats: dict, n_generated: int, n_anchors: int, judg
 
 
 def import_scores(e1_path: Path, e2_path: Path, key_path: Path = CALIB_DIR / "sample_key.json",
-                  out_path: Path = TABLES_DIR / "judge_calibration.tex") -> dict:
+                  out_path: Path = TABLES_DIR / "judge_calibration.tex",
+                  rater_desc: str = r"two domain experts (E1, E2), blind to condition",
+                  label: str = "tab:judge-calibration") -> dict:
     """Validate the filled expert sheets, compute agreement, write the LaTeX table."""
     key = json.loads(Path(key_path).read_text())
     sheets = {}
@@ -237,7 +249,7 @@ def import_scores(e1_path: Path, e2_path: Path, key_path: Path = CALIB_DIR / "sa
             raise ValueError(f"{path}: scores outside 1-10 ({bad['item_id'].tolist()[:5]}...)")
         sheets[name] = {row["item_id"]: {d: int(row[d]) for d in DIMENSIONS} for _, row in df.iterrows()}
     if set(sheets["E1"]) != set(sheets["E2"]):
-        raise ValueError("the two expert sheets cover different item ids")
+        raise ValueError("the two sheets cover different item ids")
 
     stats = {}
     for dim in DIMENSIONS:
@@ -253,7 +265,8 @@ def import_scores(e1_path: Path, e2_path: Path, key_path: Path = CALIB_DIR / "sa
     n_generated = sum(1 for v in key.values() if v["type"] == "generated")
     n_anchors = len(key) - n_generated
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(render_calibration_table(stats, n_generated, n_anchors, JUDGE_MODEL), encoding="utf-8")
+    out_path.write_text(render_calibration_table(stats, n_generated, n_anchors, JUDGE_MODEL, rater_desc, label),
+                        encoding="utf-8")
     print(f"wrote {out_path}")
     print("\nagreement summary (kappa_w / rho / MAE):")
     for dim in DIMENSIONS:
@@ -261,29 +274,103 @@ def import_scores(e1_path: Path, e2_path: Path, key_path: Path = CALIB_DIR / "sa
                          for p in ("E1-E2", "J-E1", "J-E2"))
         print(f"  {dim:<22} {row}")
     worst = min((stats[d][p]["kappa_w"], d, p) for d in DIMENSIONS for p in ("J-E1", "J-E2"))
-    print(f"\nlowest judge-expert kappa_w: {worst[0]:.2f} ({worst[1]}, {worst[2]}) "
+    print(f"\nlowest judge-rater kappa_w: {worst[0]:.2f} ({worst[1]}, {worst[2]}) "
           f"— {'above' if worst[0] >= 0.6 else 'below'} the 0.6 acceptance threshold")
     return stats
+
+
+def _rate_item(client, deployment: str, row: pd.Series) -> dict:
+    """One LLM rater's verdict for one blinded item (same rubric and inputs as the judge)."""
+    refs = str(row["references"])
+    user = (f"# Question: {row['question_title']}\n\n{row['question_body']}\n\n"
+            f"# Expert reference answers\n{refs}\n\n# Candidate answer to evaluate\n{row['answer']}")
+    messages = [{"role": "system", "content": JUDGE_RUBRIC}, {"role": "user", "content": user}]
+    for attempt in range(2):  # one retry for unparseable/invalid verdicts
+        resp = _chat_with_retry(client, model=deployment, messages=messages)
+        verdict = parse_judge_json(resp.choices[0].message.content or "") or {}
+        if all(isinstance(verdict.get(d), (int, float)) and 1 <= verdict[d] <= 10 for d in DIMENSIONS):
+            return {d: int(verdict[d]) for d in DIMENSIONS}
+    raise ValueError(f"{deployment}: unparseable or out-of-range verdict for {row['item_id']}: {verdict}")
+
+
+def llm_raters(deployments: list[str], sheet_path: Path = CALIB_DIR / "sample_expert1.csv",
+               cache_path: Path = CALIB_DIR / "llm_rater_cache.json") -> list[Path]:
+    """Fill the blinded sheets with LLM raters (same rubric and inputs as the judge).
+
+    Each deployment scores every item at its default temperature; ratings are
+    cached by model x item so re-runs never re-bill. Writes one filled sheet
+    per deployment (``sample_llm{1,2,...}.csv``). With two raters the
+    inter-LLM consensus table is written as well; with one, pair the sheet
+    with a human sheet via ``--import``.
+    """
+    from .azure_client import connect_client, deployment_id, probe_deployment  # late import: avoids a cycle at module load
+
+    client, _ = connect_client(ENV_PATH)
+    for m in deployments:
+        if not probe_deployment(client, deployment_id(m)):
+            raise RuntimeError(f"no chat deployment for rater '{m}' on this endpoint — deploy it first")
+
+    df = pd.read_csv(sheet_path)
+    cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
+    out_paths = []
+    for i, model in enumerate(deployments, 1):
+        fresh = 0
+        for _, row in df.iterrows():
+            key = f"{model}|{row['item_id']}"
+            if key not in cache:
+                cache[key] = _rate_item(client, deployment_id(model), row)
+                fresh += 1
+                if fresh % 10 == 0:  # crash-safe: keep finished ratings on outages
+                    cache_path.write_text(json.dumps(cache, indent=2))
+        cache_path.write_text(json.dumps(cache, indent=2))
+        scored = df.copy()
+        for d in DIMENSIONS:
+            scored[d] = [cache[f"{model}|{iid}"][d] for iid in df["item_id"]]
+        out = CALIB_DIR / f"sample_llm{i}.csv"
+        scored.to_csv(out, index=False)
+        out_paths.append(out)
+        print(f"wrote {out} ({len(scored)} items, {fresh} newly rated)")
+
+    if len(out_paths) == 2:
+        import_scores(out_paths[0], out_paths[1],
+                      out_path=TABLES_DIR / "judge_consensus_llm.tex",
+                      rater_desc=r"two independent LLM raters (E1, E2), blind to condition and "
+                                 r"sharing the judge's rubric (inter-LLM consensus, not "
+                                 r"domain-expert calibration)",
+                      label="tab:judge-consensus-llm")
+    else:
+        print("one rater scored — pair its sheet with a human sheet via:")
+        print("  uv run etd-hub calibrate --import --e1 data/calibration/sample_expert1.csv "
+              f"--e2 {out_paths[0]} --rater-desc '...' ")
+    return out_paths
 
 
 def main(argv: list[str] = None) -> None:
     ap = argparse.ArgumentParser(description="Judge calibration: sample answers for blind expert scoring, then measure agreement.")
     ap.add_argument("--sample", action="store_true", help="Draw the stratified sample and write the blinded expert sheets")
-    ap.add_argument("--import", dest="do_import", action="store_true", help="Score the filled expert sheets and write the LaTeX table")
+    ap.add_argument("--import", dest="do_import", action="store_true", help="Score the filled sheets and write the LaTeX table")
+    ap.add_argument("--llm-raters", nargs="+", metavar="DEPLOYMENT", help="Fill sheets with LLM raters (deployments on the Azure endpoint)")
     ap.add_argument("--n", type=int, default=60, help="Sample size for generated answers (default: 60)")
     ap.add_argument("--anchors", type=int, default=6, help="Expert-written anchor answers to include (default: 6)")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--e1", type=Path, default=CALIB_DIR / "sample_expert1.csv", help="Filled sheet of expert 1 (for --import)")
-    ap.add_argument("--e2", type=Path, default=CALIB_DIR / "sample_expert2.csv", help="Filled sheet of expert 2 (for --import)")
+    ap.add_argument("--e1", type=Path, default=CALIB_DIR / "sample_expert1.csv", help="Filled sheet of rater 1 (for --import)")
+    ap.add_argument("--e2", type=Path, default=CALIB_DIR / "sample_llm1.csv", help="Filled sheet of rater 2 (for --import)")
+    ap.add_argument("--rater-desc", default=r"two domain experts (E1, E2), blind to condition",
+                    help="How the caption describes the raters (for --import)")
+    ap.add_argument("--label", default="tab:judge-calibration", help="LaTeX label of the table (for --import)")
+    ap.add_argument("--out", type=Path, default=TABLES_DIR / "judge_calibration.tex", help="Output .tex path (for --import)")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     args = ap.parse_args(argv)
 
-    if args.sample == args.do_import:
-        ap.error("pass exactly one of --sample (draw sheets for the experts) or --import (score filled sheets)")
+    actions = [bool(args.sample), bool(args.do_import), bool(args.llm_raters)]
+    if sum(actions) != 1:
+        ap.error("pass exactly one of --sample, --import or --llm-raters")
     if args.sample:
         write_sample(args.data_dir / "llm_eval_cache.json", args.n, args.anchors, args.seed, args.data_dir)
+    elif args.llm_raters:
+        llm_raters(args.llm_raters)
     else:
-        import_scores(args.e1, args.e2)
+        import_scores(args.e1, args.e2, out_path=args.out, rater_desc=args.rater_desc, label=args.label)
 
 
 if __name__ == "__main__":

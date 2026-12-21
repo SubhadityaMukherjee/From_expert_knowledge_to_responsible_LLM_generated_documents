@@ -82,9 +82,11 @@ uv run etd-hub stats                             # writes data/stats_means.csv +
 # 7) render the paper's LaTeX result tables from the eval cache
 uv run etd-hub tables                            # writes docs/tables/*.tex
 
-# 8) judge calibration: draw the blinded sample, experts score, then measure agreement
+# 8) judge calibration: draw the blinded sample, raters score, then measure agreement
 uv run etd-hub calibrate --sample                # data/calibration/{sample_expert1,2}.csv + codebook.md (+ hidden sample_key.json)
-uv run etd-hub calibrate --import                # after both experts return filled sheets -> docs/tables/judge_calibration.tex
+uv run etd-hub calibrate --llm-raters gpt-5.6-sol # fill a sheet with an LLM rater (data/calibration/sample_llm1.csv)
+uv run etd-hub calibrate --import                # agreement table from two filled sheets -> docs/tables/judge_calibration.tex
+                                                  # (--e1/--e2 pick the sheets; --rater-desc/--label set the caption)
 
 # 9) qualitative review of cached generations vs expert references
 uv run etd-hub review --question-id 35
