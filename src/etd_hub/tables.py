@@ -27,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR, REPO_ROOT
-from .data import load_splits
+from .data import is_platform_test_title, platform_test_question_ids, load_splits
 from .lexicon_metrics import lexicon_scores
 from .stats import build_per_question_frame, load_cache_entries
 
@@ -124,9 +124,11 @@ def render_combined(df: pd.DataFrame) -> str:
 
 
 def expert_pooled_lexicons(data_dir: Path) -> dict[str, float]:
-    """Answer-weighted pooled lexicon reference level over the valid+test answers."""
+    """Answer-weighted pooled lexicon reference level over the valid+test answers
+    (platform test posts excluded — they are placeholder threads)."""
     splits = load_splits(data_dir)
-    answers = pd.concat([splits["valid"], splits["test"]])["answer_description"].dropna()
+    pooled = pd.concat([splits["valid"], splits["test"]])
+    answers = pooled[~pooled["question_title"].map(is_platform_test_title)]["answer_description"].dropna()
     per_answer = pd.DataFrame([lexicon_scores(a) for a in answers])
     return per_answer.mean().to_dict()
 
@@ -167,6 +169,7 @@ def render_lexicon(df: pd.DataFrame, data_dir: Path) -> str:
 def write_tables(cache_path: Path, data_dir: Path = DATA_DIR, out_dir: Path = TABLES_DIR) -> list[Path]:
     """Render both tables from the eval cache and write them to `out_dir`."""
     entries = load_cache_entries(cache_path)
+    entries = [e for e in entries if e["question_id"] not in platform_test_question_ids(data_dir)]
     if not entries:
         raise RuntimeError("no eval-cache entries under the current prompt/judge versions — run evaluate first")
     df = build_per_question_frame(entries)

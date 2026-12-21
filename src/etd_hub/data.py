@@ -36,6 +36,29 @@ EXPORT_COLS = [
 
 SHEET_KEYS = [("Themes", "theme_id"), ("Questions", "question_id"), ("Answers", "answer_id")]
 
+PLATFORM_TEST_RE = re.compile(r"\btest\b", re.I)
+
+
+def is_platform_test_title(title) -> bool:
+    """True for the 'TEST: ...' questions used to kick the platform's tyres.
+
+    These are noise (placeholder bodies, mash text): every stage that computes
+    scores — evaluation tasks, stats, tables, calibration sampling — excludes
+    them; the raw splits keep them as data.
+    """
+    return bool(PLATFORM_TEST_RE.search(str(title)))
+
+
+def platform_test_question_ids(data_dir: Path = DATA_DIR) -> set:
+    """Question ids of the platform test posts, read from the split files."""
+    ids = set()
+    for name in ("train", "valid", "test"):
+        path = Path(data_dir) / f"etd_qa_{name}.jsonl"
+        if path.exists():
+            df = pd.read_json(path, lines=True)
+            ids |= set(df[df["question_title"].map(is_platform_test_title)]["question_id"])
+    return ids
+
 
 def _snake(name: str) -> str:
     """Convert a column name like 'File Size (bytes)' to 'file_size_bytes'."""

@@ -39,7 +39,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from .config import DATA_DIR, ENV_PATH, JUDGE_MODEL, REPO_ROOT
-from .data import load_splits
+from .data import is_platform_test_title, load_splits, platform_test_question_ids
 from .evaluate import _chat_with_retry, build_eval_tasks, parse_judge_json
 from .prompts import JUDGE_RUBRIC
 from .stats import load_cache_entries
@@ -81,7 +81,8 @@ def build_sample(cache_path: Path, n: int = 60, n_anchors: int = 6, seed: int = 
     statistics because the judge never scored them).
     """
     entries = [e for e in load_cache_entries(cache_path)
-               if e.get("temperature") == 0.0 and e.get("scores", {}).get("overall") is not None]
+               if e.get("temperature") == 0.0 and e.get("scores", {}).get("overall") is not None
+               and e["question_id"] not in platform_test_question_ids(data_dir)]
     tasks = _task_references(data_dir)
 
     strata = {}  # (arm, condition, band) -> [entries]
@@ -111,7 +112,8 @@ def build_sample(cache_path: Path, n: int = 60, n_anchors: int = 6, seed: int = 
 
     anchors = []
     test = load_splits(data_dir)["test"]
-    anchor_pool = test[test["answer_description"].notna()].to_dict("records")
+    anchor_pool = test[test["answer_description"].notna()
+                       & ~test["question_title"].map(is_platform_test_title)].to_dict("records")
     rng.shuffle(anchor_pool)
     for r in anchor_pool[:n_anchors]:
         anchors.append(r)

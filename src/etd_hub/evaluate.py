@@ -43,10 +43,16 @@ ROUGE_METRICS = ["rouge1", "rouge2", "rougeL"]
 
 def build_eval_tasks(eval_df: pd.DataFrame) -> list[dict]:
     """One generation task per question; references are its expert answers
-    (up to 5, in export order)."""
-    tasks = []
+    (up to 5, in export order). Platform test posts ('TEST: ...' questions)
+    are skipped — they are placeholder noise, not eval material."""
+    from .data import is_platform_test_title  # late import keeps the module import graph flat
+
+    tasks, skipped = [], 0
     for qid, g in eval_df.groupby("question_id"):
         row = g.iloc[0]
+        if is_platform_test_title(row["question_title"]):
+            skipped += 1
+            continue
         refs = g["answer_description"].dropna().head(5).tolist()
         tasks.append({
             "question_id": qid,
@@ -56,6 +62,8 @@ def build_eval_tasks(eval_df: pd.DataFrame) -> list[dict]:
             "question_body": row["question_body"],
             "references": refs,
         })
+    if skipped:
+        print(f"skipped {skipped} platform-test question(s) (placeholder threads, not evaluated)")
     return tasks
 
 

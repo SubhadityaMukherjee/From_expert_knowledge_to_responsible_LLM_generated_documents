@@ -28,6 +28,7 @@ import pandas as pd
 from scipy.stats import wilcoxon
 
 from .config import DATA_DIR, JUDGE_VERSION, PROMPT_VERSION
+from .data import platform_test_question_ids
 from .evaluate import ROUGE_METRICS
 
 JUDGE_METRICS = ["ethical_grounding", "legal_grounding", "specificity", "communication_style", "overall"]
@@ -152,6 +153,8 @@ def run_stats(cache_path: Path, temperatures: list[float], baseline: str = "zero
               judge_version: str = JUDGE_VERSION) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Full stage: eval cache -> means+CI table and Wilcoxon table (+ CSVs)."""
     entries = load_cache_entries(cache_path, prompt_version, judge_version)
+    test_qids = platform_test_question_ids(data_dir)
+    entries = [e for e in entries if e["question_id"] not in test_qids]  # placeholder threads are not eval material
     if not entries:
         raise RuntimeError(
             f"no eval-cache entries under prompt {prompt_version} / judge {judge_version} — "

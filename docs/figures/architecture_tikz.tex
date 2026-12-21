@@ -23,7 +23,7 @@
 \node[data] (export)
   {\textbf{EDT-HUB export} (Oct.\ 2026)\\
    14 themes $\cdot$ 26 questions\\
-   511 answers (24 questions answered)};
+   511 answers (24 questions answered, platform test posts excluded from evaluation)};
 \node[data, below=of export] (join)
   {Join \& collapse\\
    theme $\to$ question $\to$ answer\\
@@ -34,7 +34,7 @@
    every question keeps train answers};
 \node[data, below=of split] (evalset)
   {\textbf{Eval set} $=$ valid $\cup$ test\\
-   21 questions $\cdot$ 114 expert answers\\
+   20 questions $\cdot$ 113 expert answers\\
    up to 5 answers/question $=$ references};
 \draw[arr] (export) -- (join);
 \draw[arr] (join)   -- (split);
@@ -56,7 +56,7 @@
    filtered + capped train answers $\cdot$ style-guide system prompt\\
    $+$ generated rationale turn $\cdot$ 1 epoch};
 \node[box, below=6mm of v3, draw=gray!60, dashed] (grid)
-  {6--7 single-turn conditions $\times$ 3 temperatures $\times$ 21 questions per arm\\
+  {6--7 single-turn conditions $\times$ 3 temperatures $\times$ 20 questions per arm\\
    $+$ two-turn \emph{plan-then-post} (all arms):\\
    question $\to$ plan $\to$ ``Write your forum post.'' (only the post is scored)};
 
