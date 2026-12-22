@@ -9,6 +9,11 @@ Two tables matching the paper's format:
 - ``docs/tables/lexicon_metrics.tex`` (tab:lexicon-metrics) — lexicon metrics
   (%) for the paper's representative rows against the answer-weighted pooled
   expert reference level of the valid+test answers.
+- ``docs/tables/significance.tex`` (tab:significance) — paired Wilcoxon
+  signed-rank tests of each condition against the same model's zero-shot
+  baseline at $t=0$ (from `data/stats_wilcoxon.csv`, written by `etd-hub
+  stats`): mean difference with Holm-corrected p per metric; Holm-significant
+  cells in bold.
 
 Models are identified by id: the base model by its exact id, fine-tunes by
 suffix (``-edthub`` = v2, ``-edthub3`` = v3). Only cache entries under the
@@ -35,6 +40,7 @@ TABLES_DIR = REPO_ROOT / "docs" / "tables"
 
 MODEL_LABELS = {"base": r"Base (no fine-tuning)", "v2": r"v2 (direct SFT)", "v3": r"v3 (construction-first SFT)"}
 LEX_MODEL_LABELS = {"base": r"Base", "v2": r"v2 (direct SFT)", "v3": r"v3 (construction-first SFT)"}
+SHORT_MODEL_LABELS = {"base": r"Base", "v2": r"v2 (SFT)", "v3": r"v3 (constr.\ SFT)"}  # narrow label column
 
 SINGLE_TURN = ["zero_shot", "legacy_trained_format", "with_expert_context", "with_qa_context",
                "with_expert_and_qa_context", "with_style_guide", "with_style_guide_and_expert"]
@@ -166,6 +172,62 @@ def render_lexicon(df: pd.DataFrame, data_dir: Path) -> str:
     return "\n".join(lines)
 
 
+def render_significance(wilcoxon_csv: Path) -> str:
+    """The tab:significance table: Wilcoxon vs zero-shot with Holm correction.
+
+    Cells show the mean difference against the same model's zero-shot baseline
+    (Holm-corrected p in parentheses) at temperature 0; Holm-significant cells
+    are bolded. Only the six headline metrics of tab:combined-results are
+    shown; the full 11-metric families live in the CSV.
+    """
+    df = pd.read_csv(wilcoxon_csv)
+    df = df[(df["temperature"] == 0.0) & (df["metric"].isin([m for m, _ in JUDGE_COLS]))]
+    got = {(classify_model(r.model), r.condition, r.metric): r for _, r in df.iterrows()
+           if classify_model(r.model)}
+
+    def cell(arm, cond, metric):
+        r = got.get((arm, cond, metric))
+        if r is None or pd.isna(r.p_value):
+            return "---"
+        digits = 3 if metric == "rougeL" else 2
+        diff, p = r.mean_diff, r.p_holm
+        p_txt = f".{int(round(p * 100)):02d}" if p >= 0.005 else r"$<$.001"
+        if p >= 0.995:
+            p_txt = ".99"
+        txt = rf"${'+' if diff >= 0 else ''}{diff:.{digits}f}$\,({p_txt})"
+        return rf"\textbf{{{txt}}}" if bool(r["significant_0.05"]) else txt
+
+    def block(arm, conditions, section_label):
+        lines = [r"\multicolumn{8}{l}{\textbf{" + section_label + r"}} \\", r"\midrule"]
+        for cond in conditions:
+            if not any((arm, cond, m) in got for m, _ in JUDGE_COLS):
+                continue
+            cells = " & ".join(cell(arm, cond, m) for m, _ in JUDGE_COLS)
+            lines.append(rf"{SHORT_MODEL_LABELS[arm]} & {_tex_condition(cond)} & {cells} \\")
+        return lines
+
+    lines = [
+        r"\begin{table*}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{2pt}",
+        r"\renewcommand{\arraystretch}{1.15}",
+        r"\caption{Paired Wilcoxon signed-rank tests of each condition against the same "
+        r"model's zero-shot baseline over the 20 evaluation questions at temperature 0. "
+        r"Cells report the mean difference with the "
+        r"Holm--Bonferroni-corrected p-value in parentheses, corrected across conditions "
+        r"within each (model, metric) family over the full 11-metric set. \textbf{Bold} "
+        r"marks comparisons significant at $\alpha=0.05$ after correction; --- marks "
+        r"untested pairs.}", r"\label{tab:significance}",
+        r"\begin{tabular}{@{}p{1.4cm}p{3.4cm}rrrrrr@{}}", r"\toprule",
+        r"\textbf{Model} & \textbf{Condition} & \textbf{Overall} &", r"\textbf{Ethical} &",
+        r"\textbf{Legal} & \textbf{Specificity} & \textbf{Comm. style} & \textbf{ROUGE-L} \\",
+        r"\midrule",
+    ]
+    lines += block("base", SINGLE_TURN + ["plan_then_post"], "Base (no fine-tuning)")
+    lines += [r"\midrule"] + block("v2", SINGLE_TURN + ["plan_then_post"], "v2 (direct SFT)")
+    lines += [r"\midrule"] + block("v3", SINGLE_TURN + ["plan_then_post"], "v3 (construction-first SFT)")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+    return "\n".join(lines)
+
+
 def write_tables(cache_path: Path, data_dir: Path = DATA_DIR, out_dir: Path = TABLES_DIR) -> list[Path]:
     """Render both tables from the eval cache and write them to `out_dir`."""
     entries = load_cache_entries(cache_path)
@@ -181,8 +243,14 @@ def write_tables(cache_path: Path, data_dir: Path = DATA_DIR, out_dir: Path = TA
 
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name, tex in [("combined_results.tex", render_combined(df)),
-                      ("lexicon_metrics.tex", render_lexicon(df, data_dir))]:
+    wilcoxon_csv = data_dir / "stats_wilcoxon.csv"
+    tables = [("combined_results.tex", render_combined(df)),
+              ("lexicon_metrics.tex", render_lexicon(df, data_dir))]
+    if wilcoxon_csv.exists():
+        tables.append(("significance.tex", render_significance(wilcoxon_csv)))
+    else:
+        print("note: data/stats_wilcoxon.csv missing — run `etd-hub stats` first; significance.tex skipped")
+    for name, tex in tables:
         path = out_dir / name
         path.write_text(tex, encoding="utf-8")
         print(f"wrote {path}")

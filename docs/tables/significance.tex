@@ -1,0 +1,45 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\caption{Paired Wilcoxon signed-rank tests of each condition against the same model's zero-shot baseline over the 20 evaluation questions at temperature 0. Cells report the mean difference with the Holm--Bonferroni-corrected p-value in parentheses, corrected across conditions within each (model, metric) family over the full 11-metric set. \textbf{Bold} marks comparisons significant at $\alpha=0.05$ after correction; --- marks untested pairs.}
+\label{tab:significance}
+\begin{tabular}{@{}p{1.4cm}p{3.4cm}rrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Condition} & \textbf{Overall} &
+\textbf{Ethical} &
+\textbf{Legal} & \textbf{Specificity} & \textbf{Comm. style} & \textbf{ROUGE-L} \\
+\midrule
+\multicolumn{8}{l}{\textbf{Base (no fine-tuning)}} \\
+\midrule
+Base & \texttt{legacy\_trained\_format} & $+0.55$\,(.09) & $+0.10$\,(.99) & $+0.10$\,(.99) & $+0.55$\,(.28) & $-0.10$\,(.63) & \textbf{$-0.013$\,(.01)} \\
+Base & \texttt{with\_expert\_context} & $+0.30$\,(.17) & $+0.05$\,(.99) & $-0.30$\,(.99) & $+0.70$\,(.16) & $+0.15$\,(.63) & $-0.003$\,(.99) \\
+Base & \texttt{with\_qa\_context} & $+0.50$\,(.09) & $+0.25$\,(.99) & $+0.25$\,(.99) & $+0.85$\,(.13) & \textbf{$+0.45$\,(.02)} & $+0.003$\,(.99) \\
+Base & \texttt{with\_expert\_and\_qa\_context} & $+0.50$\,(.16) & $+0.35$\,(.49) & $+0.05$\,(.99) & $+0.85$\,(.16) & $+0.30$\,(.54) & $+0.003$\,(.99) \\
+Base & \texttt{with\_style\_guide} & $+0.35$\,(.21) & $+0.05$\,(.99) & $+0.65$\,(.86) & $-0.05$\,(.79) & $+0.20$\,(.63) & $+0.004$\,(.99) \\
+Base & \texttt{with\_style\_guide\_and\_expert} & $+0.50$\,(.21) & $+0.10$\,(.99) & $+0.85$\,(.16) & $+0.85$\,(.13) & $+0.35$\,(.42) & $-0.002$\,(.99) \\
+Base & \texttt{plan\_then\_post} & $+0.55$\,(.09) & $+0.25$\,(.99) & $+0.90$\,(.05) & $+0.90$\,(.06) & $+0.20$\,(.63) & $-0.004$\,(.46) \\
+\midrule
+\multicolumn{8}{l}{\textbf{v2 (direct SFT)}} \\
+\midrule
+v2 (SFT) & \texttt{legacy\_trained\_format} & $-0.35$\,(.99) & $-0.70$\,(.99) & $-0.20$\,(.99) & $-0.45$\,(.99) & $-1.20$\,(.76) & $-0.025$\,(.99) \\
+v2 (SFT) & \texttt{with\_expert\_context} & $+0.15$\,(.99) & $+0.15$\,(.99) & $+0.25$\,(.99) & $+0.20$\,(.99) & $-0.10$\,(.99) & $+0.009$\,(.99) \\
+v2 (SFT) & \texttt{with\_qa\_context} & $+0.75$\,(.99) & $+0.50$\,(.99) & $+0.90$\,(.14) & $+0.90$\,(.39) & $+1.00$\,(.99) & $-0.007$\,(.99) \\
+v2 (SFT) & \texttt{with\_expert\_and\_qa\_context} & $+0.40$\,(.99) & $+0.70$\,(.99) & $+0.40$\,(.99) & $+0.45$\,(.99) & $+0.50$\,(.99) & $+0.010$\,(.99) \\
+v2 (SFT) & \texttt{with\_style\_guide} & $+0.30$\,(.99) & $+0.30$\,(.99) & $+0.35$\,(.99) & $+0.55$\,(.99) & $+0.55$\,(.99) & $-0.004$\,(.99) \\
+v2 (SFT) & \texttt{with\_style\_guide\_and\_expert} & $+0.30$\,(.99) & $+0.30$\,(.99) & $+0.15$\,(.99) & $+0.10$\,(.99) & $+0.35$\,(.99) & $-0.015$\,(.99) \\
+v2 (SFT) & \texttt{plan\_then\_post} & $-0.05$\,(.99) & $-0.05$\,(.99) & $-0.20$\,(.99) & $+0.10$\,(.99) & $+0.45$\,(.99) & $+0.028$\,(.99) \\
+\midrule
+\multicolumn{8}{l}{\textbf{v3 (construction-first SFT)}} \\
+\midrule
+v3 (constr.\ SFT) & \texttt{legacy\_trained\_format} & $+0.35$\,(.57) & $+0.45$\,(.19) & $+0.55$\,(.65) & $+0.75$\,(.05) & $-0.15$\,(.74) & $-0.023$\,(.06) \\
+v3 (constr.\ SFT) & \texttt{with\_expert\_context} & $+0.35$\,(.57) & $+0.40$\,(.21) & $+0.10$\,(.99) & $+0.75$\,(.08) & $+0.05$\,(.98) & $-0.010$\,(.92) \\
+v3 (constr.\ SFT) & \texttt{with\_qa\_context} & $-0.75$\,(.57) & $-0.95$\,(.21) & $-0.30$\,(.99) & $-0.15$\,(.94) & $-0.75$\,(.34) & $+0.010$\,(.97) \\
+v3 (constr.\ SFT) & \texttt{with\_expert\_and\_qa\_context} & $-0.25$\,(.66) & $-0.45$\,(.71) & $+0.00$\,(.99) & $+0.35$\,(.30) & $-0.30$\,(.98) & $+0.011$\,(.53) \\
+v3 (constr.\ SFT) & \texttt{with\_style\_guide} & \textbf{$-3.25$\,($<$.001)} & \textbf{$-2.50$\,($<$.001)} & \textbf{$-1.50$\,(.01)} & \textbf{$-2.80$\,($<$.001)} & \textbf{$-3.50$\,($<$.001)} & $-0.008$\,(.97) \\
+v3 (constr.\ SFT) & \texttt{with\_style\_guide\_and\_expert} & \textbf{$-2.95$\,($<$.001)} & \textbf{$-2.10$\,($<$.001)} & \textbf{$-1.30$\,(.02)} & \textbf{$-2.20$\,($<$.001)} & \textbf{$-3.45$\,($<$.001)} & $-0.006$\,(.97) \\
+v3 (constr.\ SFT) & \texttt{plan\_then\_post} & \textbf{$-3.65$\,($<$.001)} & \textbf{$-3.70$\,($<$.001)} & \textbf{$-2.80$\,($<$.001)} & \textbf{$-2.70$\,($<$.001)} & \textbf{$-2.90$\,($<$.001)} & \textbf{$+0.034$\,(.01)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
