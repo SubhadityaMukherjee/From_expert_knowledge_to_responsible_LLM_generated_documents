@@ -1,0 +1,253 @@
+\section{Qualitative Examples}
+\label{app:qualitative-examples}
+
+Each example contrasts two generated answers (temperature 0) for the question shown, with
+their LLM-judge scores (1--10 per dimension) and ROUGE-L against the expert references.
+Examples were selected automatically as the largest score gap for each phenomenon among
+the evaluation questions (platform test threads excluded). Answer texts are clipped.
+
+\subsection*{Example 1: Base vs v2 (zero-shot): the style-mimicry collapse}
+
+\begin{promptbox}
+\textbf{Q17 - Classification models for suitability for a job: Is there really any way to justify it?}
+
+It's *hypothetically possible* to train an AI model to predict the job performance and productivity of a job candidate by comparing some of their characteristics to a dataset of current or past employees.   Can you think of any circumstances in which this is ethically justifiable?    For example, if the only features used to make the prediction wer …[truncated]
+
+\textit{Expert reference (excerpt):} Also another thought - for an employer maybe something better is just to flag somebody who definitely *wont* work out at the job due to some very specific criteria such as a conviction which will cause something like a DBS or Background check to fail, which is a requirement for the job.  In this case you could definitely say the model is completely ethical because it is just searching for a practi …[truncated]
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{Base} / \texttt{zero\_shot} & \textbf{v2} / \texttt{zero\_shot} \\
+\hline
+Overall & 6 & 3 \\
+Ethical & 7 & 4 \\
+Legal & 2 & 1 \\
+Specificity & 6 & 3 \\
+Comm.\ style & 8 & 7 \\
+ROUGE-L & 0.1079 & 0.163 \\
+\hline
+\end{tabular}}
+
+\textbf{Base / \texttt{zero\_shot}:}
+
+The use of AI classification models to predict job performance raises significant ethical questions, even when seemingly neutral features are employed. While it might be tempting to argue that using non-protected characteristics (like smoking habits or coffee consumption) makes the model ethically justifiable, the reality is more complex.
+
+First, the ethical justification hinges on the model's transparency and the validity of the features used. If the features are genuinely predictive of job performance and do not reinforce existing biases, there may be a case for their use. However, even seemingly innocuous features can have unintended consequences. For instance, smoking and coffee consumption could correlate with socioeconomic status or lifestyle choices that indirectly reflect biases. This could lead to discrimination against certain groups, even if those characteristics are not explicitly protected under law.
+
+Moreover, the act of comparing individuals to a dataset can be problematic. It risks reducing candidates to mere data points, stripping away their individuality and potenti …[truncated]
+
+\textbf{v2 / \texttt{zero\_shot}:}
+
+I think it is possible to justify it, but it depends on the context. If the model is used to identify candidates who are likely to succeed in a specific role, and the features used are directly relevant to job performance, it could be justified. However, if the model is used to make decisions about hiring or promotion, it could be problematic.
+
+\textit{v2 imitates the surface of expert answers but loses the substance: grounding and specificity collapse to near-minimum. ROUGE-L stays similar or rises — overlap with expert wording is not quality.}
+\end{promptbox}
+
+\subsection*{Example 2: v3 vs v2 (zero-shot): construction-first preserves depth}
+
+\begin{promptbox}
+\textbf{Q31 - 14: How to Comply with GDPR Data Minimization?}
+
+To comply with data minimization and purpose limitation (GDPR/EU AI Act), what are the required steps when collecting and processing sensitive biometric data (imagery and heart-rate signals) for driver fatigue detection?
+
+\textit{Expert reference (excerpt):} Collects data that is stictly necessary for fatigue detection
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{v3} / \texttt{zero\_shot} & \textbf{v2} / \texttt{zero\_shot} \\
+\hline
+Overall & 9 & 5 \\
+Ethical & 9 & 6 \\
+Legal & 8 & 4 \\
+Specificity & 8 & 5 \\
+Comm.\ style & 9 & 8 \\
+ROUGE-L & 0.0878 & 0.1613 \\
+\hline
+\end{tabular}}
+
+\textbf{v3 / \texttt{zero\_shot}:}
+
+To comply with GDPR data minimization and purpose limitation when collecting and processing sensitive biometric data for driver fatigue detection, the following steps should be taken:
+
+1. **Define the Purpose**: Clearly articulate the specific purpose for collecting biometric data, ensuring it is legitimate and necessary for the intended use (e.g., enhancing safety in commercial driving).
+
+2. **Conduct a Data Protection Impact Assessment (DPIA)**: Assess the risks associated with processing sensitive data, identifying potential impacts on individuals' rights and freedoms, and implementing measures to mitigate those risks.
+
+3. **Limit Data Collection**: Collect only the data that is strictly necessary for the identified purpose. For example, if heart-rate signals are not essential for fatigue detection, they should not be collected.
+
+4. **Implement Data Anonymization or Pseudonymization**: Where possible, anonymize or pseudonymize the data to reduce the risk of identification and enhance privacy protection.
+
+5. **Establish Retention Policies**: Define clear data retention periods, ens …[truncated]
+
+\textbf{v2 / \texttt{zero\_shot}:}
+
+Yes, I think it is possible to comply with GDPR and the EU AI Act. The key is to limit the data collected to what is strictly necessary for the purpose of detecting driver fatigue. This means avoiding the collection of additional biometric data that is not relevant to the task at hand.
+
+\textit{v3's scaffolded training keeps ethical/legal grounding and specificity in the expert range, exactly where v2 collapsed.}
+\end{promptbox}
+
+\subsection*{Example 3: v3 zero-shot vs with\_style\_guide: the plan/post register confusion}
+
+\begin{promptbox}
+\textbf{Q34 - 4: Should we Legally Consider Fatigue an Emotional state?}
+
+Given the IRIS application icould be interpreted to infer emotional states (e.g., some may argue fatigue is a physiological state that can be linked to emotion), does its use fall under the prohibition of using AI to infer emotions in certain settings under Article 5 of the EU AI Act? What could be the legal difference between detecting a physiolog …[truncated]
+
+\textit{Expert reference (excerpt):} It's hard to give a definitive answer as there would undoubtedly be unique and nuanced situations. My answer would be that it does fall under that prohibition. A legal difference could be visible signs of trauma like injuries. Then again, some physiological states could be a result of an emotional state and vice versa. It would be difficult to distinguish between the two.
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{v3} / \texttt{zero\_shot} & \textbf{v3} / \texttt{with\_style\_guide} \\
+\hline
+Overall & 7 & 2 \\
+Ethical & 6 & 3 \\
+Legal & 6 & 3 \\
+Specificity & 7 & 3 \\
+Comm.\ style & 9 & 5 \\
+ROUGE-L & 0.1429 & 0.1314 \\
+\hline
+\end{tabular}}
+
+\textbf{v3 / \texttt{zero\_shot}:}
+
+The distinction between detecting a physiological state and inferring an emotional state is crucial in determining the legal implications of using AI systems like IRIS under the EU AI Act. While fatigue can be linked to emotional states, it is primarily a physiological condition characterized by reduced alertness and cognitive function. The legal framework may differentiate between objective measurements (e.g., eye movement, heart rate) and subjective interpretations (e.g., labeling fatigue as "boredom" or "disinterest"). The key is whether the AI system is designed to make emotional inferences or simply to monitor physiological indicators for safety and performance purposes.
+
+\textbf{v3 / \texttt{with\_style\_guide}:}
+
+1. **Understanding the Question**: The question asks whether fatigue should be legally classified as an emotional state, particularly in the context of the EU AI Act's prohibition on using AI to infer emotions. It implies a distinction between physiological states and emotional states, and it seeks to explore the legal implications of this distinction.
+
+2. **Connecting Issues**: The answer should connect to the case study's focus on the IRIS application and its potential to infer emotional states. It should also address the broader implications of the EU AI Act, particularly Article 5, which prohibits certain uses of AI in sensitive contexts.
+
+3. **Adjacent Topics and Frameworks**: An expert would recognize the relevance of the EU AI Act, particularly its definitions and prohibitions related to emotion inference. They might also consider the implications of GDPR, especially regarding biometric data and privacy, as well as ethical considerations around surveillance and employee monitoring.
+
+4. **Position or Practical Judgment**: The answer should take a clear position on whether fatig …[truncated]
+
+\textit{v3 internalised the construction scaffold so literally that a prompt containing the guide makes it emit the construction plan instead of the forum post — every rubric dimension drops significantly (Wilcoxon, Holm-corrected).}
+\end{promptbox}
+
+\subsection*{Example 4: Base plan-then-post vs zero-shot: the plan works as chain-of-thought}
+
+\begin{promptbox}
+\textbf{Q38 - 2: What Metrics are Needed to Evidence Training Dataset is Unibased?}
+
+What specific metrics do you believe could be documented to prove that the training data is representative of all driver demographics (e.g., age, gender, ethnicity, physical characteristics like glasses/hats) and is truly "unbiased"?
+
+\textit{Expert reference (excerpt):} A diverse, yet big enough sample size
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{Base} / \texttt{plan\_then\_post} & \textbf{Base} / \texttt{zero\_shot} \\
+\hline
+Overall & 8 & 7 \\
+Ethical & 8 & 8 \\
+Legal & 6 & 2 \\
+Specificity & 8 & 7 \\
+Comm.\ style & 8 & 8 \\
+ROUGE-L & 0.0926 & 0.0938 \\
+\hline
+\end{tabular}}
+
+\textbf{Base / \texttt{plan\_then\_post}:}
+
+To effectively demonstrate that the training dataset for our drowsiness detection models is representative and unbiased across various driver demographics, we should focus on several key metrics.
+
+First, **Demographic Distribution Analysis** is essential. We need to calculate the proportions of different demographic groups—age, gender, ethnicity, and even physical characteristics like glasses or hats—within our dataset. Comparing these proportions to relevant population statistics will help us identify any imbalances. For instance, if our dataset skews heavily towards one gender or age group, we need to address that to ensure comprehensive representation.
+
+Next, employing **Stratified Sampling Metrics** during data collection or generation can help ensure that each demographic group is adequately represented. Documenting our sampling methods and the resulting demographic breakdown will provide concrete evidence of our commitment to achieving balance.
+
+Once we have our models trained, we should evaluate their performance across different demographic groups using metrics like precision …[truncated]
+
+\textbf{Base / \texttt{zero\_shot}:}
+
+To demonstrate that a training dataset is representative of all driver demographics and is "unbiased," several metrics can be employed. Here are some key metrics to consider:
+
+1. **Demographic Distribution Analysis**: This involves comparing the demographic distribution of the training dataset against the population distribution of drivers in the target area. Metrics such as age, gender, ethnicity, and physical characteristics should be quantified and visualized using histograms or pie charts to highlight any disparities.
+
+2. **Stratified Sampling Metrics**: Implementing stratified sampling can help ensure that all demographic groups are adequately represented. Metrics such as the proportion of each demographic group in the dataset versus the real-world population can be calculated. A chi-square test can be used to assess whether the observed distribution significantly deviates from the expected distribution.
+
+3. **Diversity Index**: Calculating a diversity index (like the Simpson's Diversity Index or Shannon-Wiener Index) can provide a quantitative measure of diversity within the da …[truncated]
+
+\textit{Drafting the construction plan first pulls in the regulation the zero-shot answer misses (legal +0.90 and specificity +0.90 on average, raw p <= 0.009) — the gains are consistent across questions but do not survive Holm correction across the 11-metric family (legal p\_holm = 0.052).}
+\end{promptbox}
+
+\subsection*{Example 5: Base with\_qa\_context vs zero-shot: exemplars shape the register}
+
+\begin{promptbox}
+\textbf{Q27 - 10: What are the Heart Rate Legal \& Ethical Risks?}
+
+What are the main ethical and legal risks of using the IRIS application to detect a driver's drowsiness using heart-rate signals?
+
+\textit{Expert reference (excerpt):} Such analysis can also reveal sensitive health patterns and may be unfairly interpreted without context. The model should be calibrated carefully and only used for safety purposes.
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{Base} / \texttt{with\_qa\_context} & \textbf{Base} / \texttt{zero\_shot} \\
+\hline
+Overall & 8 & 7 \\
+Ethical & 9 & 8 \\
+Legal & 8 & 6 \\
+Specificity & 8 & 7 \\
+Comm.\ style & 9 & 8 \\
+ROUGE-L & 0.0619 & 0.0644 \\
+\hline
+\end{tabular}}
+
+\textbf{Base / \texttt{with\_qa\_context}:}
+
+The use of heart-rate signals in the IRIS application to detect driver drowsiness raises several significant ethical and legal risks. Firstly, from a legal perspective, heart-rate data is classified as sensitive personal data under GDPR, particularly if it can be linked to an individual's health status. This means that any processing of such data must comply with strict regulations, including obtaining explicit consent from users and ensuring that there is a clear lawful basis for processing under Article 6 and a valid exception under Article 9.
+
+One major ethical risk is the potential for misuse of health data. If heart-rate information is not adequately protected, it could be accessed by unauthorized parties, leading to privacy violations. This is particularly concerning in the context of insurance or employment, where such data could be used discriminatorily against individuals based on their health status.
+
+Moreover, the accuracy of heart-rate monitoring technology is crucial. If the system misinterprets a driver's heart rate, it could lead to false positives (indicating drowsine …[truncated]
+
+\textbf{Base / \texttt{zero\_shot}:}
+
+The use of the IRIS application to detect driver drowsiness through heart-rate signals raises several ethical and legal risks that need careful consideration.
+
+**1. Privacy Concerns:** The collection of biometric data, such as heart-rate signals, poses significant privacy risks. Users may not fully understand how their data is being collected, stored, and used. There is a risk of unauthorized access or data breaches, which could expose sensitive health information. Compliance with regulations like GDPR in Europe or HIPAA in the U.S. is crucial, as these laws impose strict requirements on the handling of personal data.
+
+**2. Informed Consent:** Ethical deployment of the IRIS application requires clear and comprehensive informed consent from users. If users are not adequately informed about how their data will be used or the implications of its use, this could lead to ethical violations. The consent process must ensure that users understand the risks associated with data collection and the potential consequences of drowsiness detection.
+
+**3. Accuracy and Reliability:** The legal impli …[truncated]
+
+\textit{Seeing retrieved community answers moves the candidate toward the forum's voice — the +0.43 communication-style gain is one of the few Holm-significant base effects.}
+\end{promptbox}
+
+\subsection*{Example 6: v2 plan-then-post: high ROUGE, low quality}
+
+\begin{promptbox}
+\textbf{Q35 - 8: Is Standard Documentation Sufficient in the Event of an Accident?}
+
+Are the standard documents (End-User Agreement, Privacy Policy, Terms and Conditions) legally sufficient to inform users about data privacy, state that the driver has sole responsibility, and shield the owner from liability in case of an accident caused by faulty detection?
+
+\textit{Expert reference (excerpt):} Agreed. For data privacy, a Privacy Policy can help satisfy transparency duties, but only if it is specific, clear, timely, and accurate. Under GDPR Article 13, users must be told who the controller is, what data is collected, the purposes and lawful basis for processing, recipients, retention periods, data-subject rights, and other information needed for fair and transparent processing. A generic …[truncated]
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\hline
+ & \textbf{v2} / \texttt{plan\_then\_post} & \textbf{v2} / \texttt{zero\_shot} \\
+\hline
+Overall & 1 & 1 \\
+Ethical & 1 & 1 \\
+Legal & 1 & 1 \\
+Specificity & 1 & 1 \\
+Comm.\ style & 2 & 2 \\
+ROUGE-L & 1.0 & 1.0 \\
+\hline
+\end{tabular}}
+
+\textbf{v2 / \texttt{plan\_then\_post}:}
+
+Yes
+
+\textbf{v2 / \texttt{zero\_shot}:}
+
+Yes
+
+\textit{The collapsed model's posts echo expert wording (highest ROUGE-L of the grid) while the judge keeps overall near the floor — overlap and quality decouple.}
+\end{promptbox}

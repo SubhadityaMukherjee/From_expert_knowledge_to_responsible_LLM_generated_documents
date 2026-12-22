@@ -1,0 +1,22 @@
+% Standalone wrapper to render appendix.tex (the paper's qualitative-examples
+% appendix) as a PDF. The paper defines `promptbox` itself; here it is
+% approximated with a breakable tcolorbox so long examples survive column/page
+% breaks. Rebuild: pdflatex appendix_standalone.tex
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,array}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+\newtcolorbox{promptbox}{
+  breakable, enhanced, colback=gray!4, colframe=gray!60,
+  boxrule=0.5pt, arc=1.5pt, left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+
+\title{Appendix: Qualitative Examples}
+\date{}
+
+\begin{document}
+\maketitle
+\input{appendix.tex}
+\end{document}
