@@ -1,0 +1,7 @@
+% Abstract ending + Models subsection BEFORE the current-experiment update (archived verbatim).
+% Superseded by abstract_models_new.tex; see abstract_models.diff for the changes.
+\textcolor{red}{The aim was to adopt different techniques using LLMs to make sure documents that are responsible from both ethical and legal standpoints. The generated documents were evaluated by using lexical overlap, scoring of a validated LLM as a judge and lexicon-based measures with the aim to check the effectiveness of the system. The findings show that prompting method perform better than the fine-tuning process that negatively affect the quality.} The effect of human contribution was examined by comparing LLM-generated documents produced with ETD-HUB feedback versus documents generated without feedback.
+\end{abstract}
+
+\subsection{Models}
+All new  generated documents use \texttt{gpt-4o-mini} \cite{openai2025gptoss} (pinned snapshot version \texttt{gpt-4o-mini-2024-07-18}). Scoring uses a separate reasoning model, \texttt{gpt-5.6-sol} \cite{openai2026gpt5} LLM as a judge. All models  are served through a single Azure OpenAI endpoint and fine tuned on Azure AI foundry.

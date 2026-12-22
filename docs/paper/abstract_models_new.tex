@@ -1,0 +1,8 @@
+% Abstract ending + Models subsection updated for the current experiment.
+% Changed text is marked \textcolor{red}{...}; see abstract_models.diff for the
+% line diff against abstract_models_old.tex.
+\textcolor{red}{The aim was to adopt different techniques using LLMs to make sure documents that are responsible from both ethical and legal standpoints. The generated documents were evaluated by using lexical overlap, scoring by a calibrated LLM as a judge and lexicon-based measures with the aim to check the effectiveness of the system. The findings show that prompting methods perform better than fine-tuning, which negatively affects quality: the directly fine-tuned model collapses into surface imitation, while the construction-first variant recovers only when served under the prompt format it was trained on.} The effect of human contribution was examined by comparing LLM-generated documents produced \textcolor{red}{with in-context expert material (case studies, community question--answer examples, and an explicit construction guide)} versus documents generated without \textcolor{red}{it}.
+\end{abstract}
+
+\subsection{Models}
+All new  generated documents use \texttt{gpt-4o-mini} \cite{openai2025gptoss} (pinned snapshot version \texttt{gpt-4o-mini-2024-07-18}). Scoring uses a separate reasoning model, \texttt{gpt-5.6-sol} \cite{openai2026gpt5} LLM as a judge\textcolor{red}{; its agreement with expert judgement is verified in a calibration study}. \textcolor{red}{An additional model, \texttt{Kimi-K2.6}, serves as an independent rater in that study.} All models  are served through a single Azure OpenAI endpoint and \textcolor{red}{fine-tuned} on Azure AI \textcolor{red}{Foundry; fine-tuned models are re-deployed on the same endpoint for evaluation}.
